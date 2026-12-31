@@ -1,0 +1,48 @@
+/* Job-Offer-Assistant · 设计变量（v2 新拟态：雾蓝灰底 + 靛蓝点缀 + 柔和双向阴影） */
+:root{
+  /* 底色：整页统一雾蓝灰，新拟态靠光影而不是色块分层 */
+  --bg:#e8edf4;
+  --bg-grad:radial-gradient(1100px 560px at 12% -8%, #f4f7fb 0%, rgba(244,247,251,0) 62%),
+            radial-gradient(900px 520px at 102% 2%, #dfe6f1 0%, rgba(223,230,241,0) 58%);
+  --surface:#eaeff6;
+  --surface-2:#e3e9f2;
+  --surface-3:#dbe2ed;
+  --ink:#222a3a;
+  --ink-2:#414b60;
+  --muted:#6f7a8f;
+  --line:rgba(158,172,196,.36);
+  --line-strong:rgba(158,172,196,.58);
+
+  /* 点缀色：克制的一支靛蓝 + 三枚语义色 */
+  --accent:#4f63d2;
+  --accent-dark:#3b4db4;
+  --accent-soft:rgba(79,99,210,.11);
+  --accent-line:rgba(79,99,210,.24);
+  --warn:#a56a1e;
+  --warn-soft:rgba(201,146,58,.15);
+  --warn-line:rgba(201,146,58,.34);
+  --danger:#b5433e;
+  --danger-soft:rgba(190,84,78,.12);
+  --danger-line:rgba(190,84,78,.3);
+  --info:#3c68c4;
+  --info-soft:rgba(60,104,196,.11);
+  --info-line:rgba(60,104,196,.26);
+  --partial:#c48f33;
+  --gap:#c05d55;
+  --unknown-c:#a6b0c2;
+
+  /* 圆角与阴影 */
+  --radius:20px;
+  --radius-sm:14px;
+  --radius-xs:10px;
+  --nm-out:7px 7px 16px rgba(160,175,199,.55), -7px -7px 16px rgba(255,255,255,.88);
+  --nm-out-sm:4px 4px 9px rgba(160,175,199,.46), -4px -4px 9px rgba(255,255,255,.84);
+  --nm-out-lg:14px 14px 30px rgba(160,175,199,.52), -10px -10px 26px rgba(255,255,255,.92);
+  --nm-in:inset 5px 5px 10px rgba(160,175,199,.5), inset -5px -5px 10px rgba(255,255,255,.85);
+  --nm-in-sm:inset 3px 3px 6px rgba(160,175,199,.42), inset -3px -3px 6px rgba(255,255,255,.8);
+  --shadow:var(--nm-out);
+  --shadow-sm:var(--nm-out-sm);
+
+  --sidebar-w:360px;
+  --nav-h:64px;
+}

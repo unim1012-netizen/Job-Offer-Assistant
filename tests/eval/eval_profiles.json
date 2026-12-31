@@ -1,0 +1,587 @@
+{
+ "note": "3 份虚构画像（全部虚构，不对应真实个人）；用途：Agent 评测（见 09_测试与验收/04_Agent评测报告.md）",
+ "profiles": [
+  {
+   "id": "p1",
+   "label": "人文社科转 AI 产品（研一，1 段实习 + 2 段校园项目）",
+   "profile": {
+    "name": "沈知夏（虚构）",
+    "school": "某大学（虚构）",
+    "major": "哲学",
+    "graduationYear": "2029",
+    "grade": "研一",
+    "preferences": {}
+   },
+   "experiences": [
+    {
+     "id": "p1_exp_1",
+     "title": "某教育科技公司 用户研究实习（虚构）",
+     "org": "某教育科技公司（虚构）",
+     "role": "用户研究实习生",
+     "start": "2026.06",
+     "end": "2026.09",
+     "actions": [
+      "访谈了 18 位 K12 家长，整理出 12 条学习产品使用痛点",
+      "把痛点排优先级，写了一份 8 页需求文档（含页面流程图和验收标准）",
+      "协助整理 3 份竞品分析，对比 4 款 AI 学习 App 的对话引导流程"
+     ],
+     "results": [
+      "其中 2 条痛点被采纳进入下个版本迭代"
+     ],
+     "rawText": "我访谈了 18 位家长，写了 8 页需求文档，还做了 3 份竞品分析。",
+     "locked": false,
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+     "id": "p1_exp_2",
+     "title": "校园二手交易平台改版（课程项目，虚构）",
+     "org": "某高校课程项目（虚构）",
+     "role": "产品组长",
+     "start": "2025.03",
+     "end": "2025.06",
+     "actions": [
+      "访谈 12 位同学，整理出 9 条真实痛点",
+      "写 6 页改版需求文档，含流程图与验收标准",
+      "用 Figma 画 14 张低保真原型并组织 2 次评审"
+     ],
+     "results": [
+      "课程优秀项目"
+     ],
+     "rawText": "我访谈了 12 位同学，整理了 9 条痛点，写了 6 页需求文档。",
+     "locked": false,
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+     "id": "p1_exp_3",
+     "title": "全国大学生市场调查大赛（虚构）",
+     "org": "某大学（虚构）",
+     "role": "队长",
+     "start": "2024.10",
+     "end": "2025.01",
+     "actions": [
+      "对比 5 款校园二手平台的信息架构",
+      "设计并回收 86 份问卷，用 Excel 做交叉分析",
+      "主笔 18 页调研报告"
+     ],
+     "results": [
+      "校赛二等奖"
+     ],
+     "rawText": "我们对比了 5 款平台，回收了 86 份问卷。",
+     "locked": false,
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z"
+    }
+   ],
+   "capabilities": [
+    {
+     "id": "p1_cap_1",
+     "name": "用户访谈",
+     "level": "熟练",
+     "source": "经历",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "experienceId": "p1_exp_1",
+       "quote": "访谈了 18 位 K12 家长，整理出 12 条学习产品使用痛点"
+      }
+     ],
+     "evidenceText": "访谈了 18 位 K12 家长，整理出 12 条学习产品使用痛点",
+     "reason": "两段经历里都有独立设计访谈并整理痛点的记录",
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z",
+     "confirmedAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+     "id": "p1_cap_2",
+     "name": "用户调研",
+     "level": "能上手",
+     "source": "经历",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "experienceId": "p1_exp_1",
+       "quote": "访谈了 18 位 K12 家长，整理出 12 条学习产品使用痛点"
+      }
+     ],
+     "evidenceText": "访谈了 18 位 K12 家长，整理出 12 条学习产品使用痛点",
+     "reason": "实习中做过完整的用户调研",
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z",
+     "confirmedAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+     "id": "p1_cap_3",
+     "name": "需求文档",
+     "level": "能上手",
+     "source": "经历",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "experienceId": "p1_exp_1",
+       "quote": "把痛点排优先级，写了一份 8 页需求文档（含页面流程图和验收标准）"
+      }
+     ],
+     "evidenceText": "把痛点排优先级，写了一份 8 页需求文档（含页面流程图和验收标准）",
+     "reason": "有 8 页和 6 页两份需求文档产出",
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z",
+     "confirmedAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+     "id": "p1_cap_4",
+     "name": "竞品分析",
+     "level": "能上手",
+     "source": "经历",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "experienceId": "p1_exp_1",
+       "quote": "协助整理 3 份竞品分析，对比 4 款 AI 学习 App 的对话引导流程"
+      }
+     ],
+     "evidenceText": "协助整理 3 份竞品分析，对比 4 款 AI 学习 App 的对话引导流程",
+     "reason": "有竞品对比的实际产出",
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z",
+     "confirmedAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+     "id": "p1_cap_5",
+     "name": "数据分析",
+     "level": "了解",
+     "source": "经历",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "experienceId": "p1_exp_3",
+       "quote": "设计并回收 86 份问卷，用 Excel 做交叉分析"
+      }
+     ],
+     "evidenceText": "设计并回收 86 份问卷，用 Excel 做交叉分析",
+     "reason": "用 Excel 做过问卷交叉分析",
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z",
+     "confirmedAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+     "id": "p1_cap_6",
+     "name": "原型设计",
+     "level": "能上手",
+     "source": "经历",
+     "status": "pending",
+     "evidence": [
+      {
+       "experienceId": "p1_exp_2",
+       "quote": "用 Figma 画 14 张低保真原型并组织 2 次评审"
+      }
+     ],
+     "evidenceText": "用 Figma 画 14 张低保真原型并组织 2 次评审",
+     "reason": "Figma 原型课设产出",
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z",
+     "confirmedAt": null
+    }
+   ],
+   "target": {
+    "id": "p1_tgt",
+    "directionId": "",
+    "directionTitle": "AI 产品经理（实习）",
+    "keywords": [
+     "AI 产品",
+     "产品经理"
+    ],
+    "preferences": {
+     "city": [
+      "上海"
+     ],
+     "dailyMin": 200,
+     "workTypes": [
+      "实习"
+     ],
+     "daysPerWeek": 4,
+     "durationMonths": 6,
+     "roleKeywords": [
+      "AI 产品",
+      "产品经理"
+     ],
+     "excludeKeywords": [
+      "销售"
+     ],
+     "remoteOk": false
+    },
+    "active": true,
+    "createdAt": "2026-12-12T10:00:00.000Z",
+    "updatedAt": "2026-12-12T10:00:00.000Z"
+   }
+  },
+  {
+   "id": "p2",
+   "label": "有 1 段运营实习想做产品（本科 2028 届）",
+   "profile": {
+    "name": "程可（虚构）",
+    "school": "某大学（虚构）",
+    "major": "新闻传播",
+    "graduationYear": "2028",
+    "grade": "大三",
+    "preferences": {}
+   },
+   "experiences": [
+    {
+     "id": "p2_exp_1",
+     "title": "某消费品牌 内容运营实习（虚构）",
+     "org": "某消费品牌（虚构）",
+     "role": "内容运营实习生",
+     "start": "2026.03",
+     "end": "2026.06",
+     "actions": [
+      "运营公众号和小红书，独立撰写 36 篇推文",
+      "策划 2 场线上活动，维护 3 个用户社群",
+      "每周整理阅读、涨粉、转化数据，输出内容数据周报"
+     ],
+     "results": [
+      "一篇推文带来 1.2 万阅读"
+     ],
+     "rawText": "我运营公众号和小红书，写了 36 篇推文，每周做内容数据周报。",
+     "locked": false,
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+     "id": "p2_exp_2",
+     "title": "校学生会新媒体中心（虚构）",
+     "org": "某大学（虚构）",
+     "role": "部长",
+     "start": "2025.09",
+     "end": "2026.01",
+     "actions": [
+      "带 6 人团队维护校园公众号",
+      "设计并回收 240 份活动反馈问卷",
+      "组织 3 场校园活动并写活动复盘"
+     ],
+     "results": [
+      "校园公众号粉丝涨到 8000"
+     ],
+     "rawText": "我带 6 个人做校园公众号，回收过 240 份问卷。",
+     "locked": false,
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z"
+    }
+   ],
+   "capabilities": [
+    {
+     "id": "p2_cap_1",
+     "name": "内容运营",
+     "level": "熟练",
+     "source": "经历",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "experienceId": "p2_exp_1",
+       "quote": "运营公众号和小红书，独立撰写 36 篇推文"
+      }
+     ],
+     "evidenceText": "运营公众号和小红书，独立撰写 36 篇推文",
+     "reason": "36 篇推文与社群维护经验",
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z",
+     "confirmedAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+     "id": "p2_cap_2",
+     "name": "数据分析",
+     "level": "能上手",
+     "source": "经历",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "experienceId": "p2_exp_1",
+       "quote": "每周整理阅读、涨粉、转化数据，输出内容数据周报"
+      }
+     ],
+     "evidenceText": "每周整理阅读、涨粉、转化数据，输出内容数据周报",
+     "reason": "有固定的数据周报产出",
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z",
+     "confirmedAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+     "id": "p2_cap_3",
+     "name": "活动策划",
+     "level": "能上手",
+     "source": "经历",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "experienceId": "p2_exp_1",
+       "quote": "策划 2 场线上活动，维护 3 个用户社群"
+      }
+     ],
+     "evidenceText": "策划 2 场线上活动，维护 3 个用户社群",
+     "reason": "独立策划 2 场线上活动",
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z",
+     "confirmedAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+     "id": "p2_cap_4",
+     "name": "用户调研",
+     "level": "能上手",
+     "source": "经历",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "experienceId": "p2_exp_2",
+       "quote": "设计并回收 240 份活动反馈问卷"
+      }
+     ],
+     "evidenceText": "设计并回收 240 份活动反馈问卷",
+     "reason": "回收 240 份问卷并写复盘",
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z",
+     "confirmedAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+     "id": "p2_cap_5",
+     "name": "需求文档",
+     "level": "了解",
+     "source": "自述",
+     "status": "confirmed",
+     "evidence": [],
+     "evidenceText": "",
+     "reason": "自述能力：在内容运营实习里写过选题文档与活动需求文档",
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z",
+     "confirmedAt": "2026-12-12T10:00:00.000Z"
+    }
+   ],
+   "target": {
+    "id": "p2_tgt",
+    "directionId": "",
+    "directionTitle": "产品运营 / 产品经理（实习）",
+    "keywords": [
+     "产品运营",
+     "产品经理"
+    ],
+    "preferences": {
+     "city": [
+      "上海"
+     ],
+     "dailyMin": 150,
+     "workTypes": [
+      "实习"
+     ],
+     "daysPerWeek": 5,
+     "durationMonths": 6,
+     "roleKeywords": [
+      "产品运营",
+      "产品经理"
+     ],
+     "excludeKeywords": [
+      "销售"
+     ],
+     "remoteOk": false
+    },
+    "active": true,
+    "createdAt": "2026-12-12T10:00:00.000Z",
+    "updatedAt": "2026-12-12T10:00:00.000Z"
+   }
+  },
+  {
+   "id": "p3",
+   "label": "技术背景转产品经理（计算机本科 2028 届）",
+   "profile": {
+    "name": "顾一帆（虚构）",
+    "school": "某大学（虚构）",
+    "major": "计算机科学与技术",
+    "graduationYear": "2028",
+    "grade": "大三",
+    "preferences": {}
+   },
+   "experiences": [
+    {
+     "id": "p3_exp_1",
+     "title": "某创业公司 后端开发实习（虚构）",
+     "org": "某创业公司（虚构）",
+     "role": "后端开发实习生",
+     "start": "2026.06",
+     "end": "2026.09",
+     "actions": [
+      "用 Python 写数据接口，支持 3 个内部页面",
+      "用 SQL 做数据查询与报表",
+      "参加内部工具的需求评审，提了 2 条需求"
+     ],
+     "results": [
+      "接口上线后内部日活约 40 人"
+     ],
+     "rawText": "我用 Python 写数据接口，用 SQL 取数，也参加需求评审。",
+     "locked": false,
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+     "id": "p3_exp_2",
+     "title": "课程问答机器人（个人项目，虚构）",
+     "org": "个人项目（虚构）",
+     "role": "独立开发",
+     "start": "2026.04",
+     "end": "2026.05",
+     "actions": [
+      "用 RAG 搭了一个课程资料问答机器人",
+      "自己写评测集 30 条问题，并逐条人工评估回答质量"
+     ],
+     "results": [
+      "30 条评测集里 24 条回答可接受"
+     ],
+     "rawText": "我搭了一个 RAG 问答机器人，写了 30 条评测集。",
+     "locked": false,
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+     "id": "p3_exp_3",
+     "title": "校园黑客松（虚构）",
+     "org": "某大学（虚构）",
+     "role": "队长",
+     "start": "2026.03",
+     "end": "2026.03",
+     "actions": [
+      "2 天做出一个 AI 日程助手原型（前端 + 调用大模型 API）",
+      "负责需求拆分与接口设计"
+     ],
+     "results": [
+      "最佳创意奖"
+     ],
+     "rawText": "黑客松 2 天做了一个 AI 日程助手原型。",
+     "locked": false,
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z"
+    }
+   ],
+   "capabilities": [
+    {
+     "id": "p3_cap_1",
+     "name": "Python",
+     "level": "熟练",
+     "source": "经历",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "experienceId": "p3_exp_1",
+       "quote": "用 Python 写数据接口，支持 3 个内部页面"
+      }
+     ],
+     "evidenceText": "用 Python 写数据接口，支持 3 个内部页面",
+     "reason": "一段后端开发实习",
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z",
+     "confirmedAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+     "id": "p3_cap_2",
+     "name": "SQL",
+     "level": "熟练",
+     "source": "经历",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "experienceId": "p3_exp_1",
+       "quote": "用 SQL 做数据查询与报表"
+      }
+     ],
+     "evidenceText": "用 SQL 做数据查询与报表",
+     "reason": "实习中每天写 SQL",
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z",
+     "confirmedAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+     "id": "p3_cap_3",
+     "name": "需求分析",
+     "level": "能上手",
+     "source": "经历",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "experienceId": "p3_exp_1",
+       "quote": "参加内部工具的需求评审，提了 2 条需求"
+      }
+     ],
+     "evidenceText": "参加内部工具的需求评审，提了 2 条需求",
+     "reason": "参与需求评审并提需求",
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z",
+     "confirmedAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+     "id": "p3_cap_4",
+     "name": "大模型 API",
+     "level": "能上手",
+     "source": "经历",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "experienceId": "p3_exp_3",
+       "quote": "2 天做出一个 AI 日程助手原型（前端 + 调用大模型 API）"
+      }
+     ],
+     "evidenceText": "2 天做出一个 AI 日程助手原型（前端 + 调用大模型 API）",
+     "reason": "黑客松里调用大模型 API 做原型",
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z",
+     "confirmedAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+     "id": "p3_cap_5",
+     "name": "评测",
+     "level": "了解",
+     "source": "经历",
+     "status": "confirmed",
+     "evidence": [
+      {
+       "experienceId": "p3_exp_2",
+       "quote": "自己写评测集 30 条问题，并逐条人工评估回答质量"
+      }
+     ],
+     "evidenceText": "自己写评测集 30 条问题，并逐条人工评估回答质量",
+     "reason": "写过 30 条评测集并人工评估",
+     "createdAt": "2026-12-12T10:00:00.000Z",
+     "updatedAt": "2026-12-12T10:00:00.000Z",
+     "confirmedAt": "2026-12-12T10:00:00.000Z"
+    }
+   ],
+   "target": {
+    "id": "p3_tgt",
+    "directionId": "",
+    "directionTitle": "AI 产品经理（实习）",
+    "keywords": [
+     "AI 产品",
+     "产品经理"
+    ],
+    "preferences": {
+     "city": [
+      "上海"
+     ],
+     "dailyMin": 250,
+     "workTypes": [
+      "实习"
+     ],
+     "daysPerWeek": 4,
+     "durationMonths": 6,
+     "roleKeywords": [
+      "AI 产品",
+      "产品经理"
+     ],
+     "excludeKeywords": [
+      "销售"
+     ],
+     "remoteOk": false
+    },
+    "active": true,
+    "createdAt": "2026-12-12T10:00:00.000Z",
+    "updatedAt": "2026-12-12T10:00:00.000Z"
+   }
+  }
+ ]
+}

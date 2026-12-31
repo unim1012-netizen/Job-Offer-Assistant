@@ -1,0 +1,11 @@
+{
+  "name": "job-offer-assistant",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "不依赖任何平台的 AI 求职 Agent（纯静态，无后端）",
+  "scripts": {
+    "test": "node tests/run_all.mjs",
+    "serve": "python3 tools/serve.py"
+  }
+}

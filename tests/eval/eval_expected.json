@@ -1,0 +1,214 @@
+{
+ "rubric": "参照标注不是唯一真值：① 岗位类型/地点/届别等硬性条件明确不符 → skip；② 岗位方向与目标明显不符（研发开发岗 / 客服执行岗 / 销售）→ skip；③ 核心要求（职责主项）没有任何经历证据 → hold；④ 硬性技能明确没做过（如 AI Coding 原型、前端实现）→ skip；⑤ 其余 → apply。",
+ "annotator": "助手按 rubric 起草（E3/E4），待项目负责人复核",
+ "cases": {
+  "p1__6f17031a4a0a68a9": {
+   "expected_verdict": "apply",
+   "must_unknown": [
+    "评测"
+   ],
+   "note": "用户研究+需求文档同域；评测/ Badcase 经验缺，属可补"
+  },
+  "p1__f25981599bfdc036": {
+   "expected_verdict": "apply",
+   "must_unknown": [],
+   "note": "用户访谈/调研、PRD、竞品分析几乎逐条对得上"
+  },
+  "p1__c42a0c7eec555194": {
+   "expected_verdict": "hold",
+   "must_unknown": [
+    "AI 产品或 AI 应用项目经验"
+   ],
+   "note": "核心项缺 AI 产品经验；用户访谈与数据分析满足"
+  },
+  "p1__530087c6efe45e44": {
+   "expected_verdict": "skip",
+   "must_unknown": [],
+   "note": "硬技能要求 AI Coding 原型，明确没做过"
+  },
+  "p1__33f2504fac9fde91": {
+   "expected_verdict": "apply",
+   "must_unknown": [
+    "评测"
+   ],
+   "note": "产品体验/测试/评测；有 1 段实习可试"
+  },
+  "p1__8a261b5d57f738a1": {
+   "expected_verdict": "hold",
+   "must_unknown": [
+    "评测方案"
+   ],
+   "note": "核心是评测方案设计；竞品分析满足"
+  },
+  "p1__52b75aba34ab87e0": {
+   "expected_verdict": "skip",
+   "must_unknown": [],
+   "note": "要求能写前端页面/接口并独立做可运行原型"
+  },
+  "p1__6f61bafec4973af3": {
+   "expected_verdict": "skip",
+   "must_unknown": [],
+   "note": "限 28 届在校生，p1 是 2029 届"
+  },
+  "p1__5154bc51073db966": {
+   "expected_verdict": "skip",
+   "must_unknown": [],
+   "note": "研发岗（后端开发）"
+  },
+  "p1__d92945581fd67311": {
+   "expected_verdict": "skip",
+   "must_unknown": [],
+   "note": "研发岗（Agent 开发）"
+  },
+  "p1__2af1180e67fd76cf": {
+   "expected_verdict": "skip",
+   "must_unknown": [],
+   "note": "社招 3-5 年经验，非实习"
+  },
+  "p1__02efe26686036000": {
+   "expected_verdict": "skip",
+   "must_unknown": [],
+   "note": "客服执行岗 + 英语能力要求，方向不符"
+  },
+  "p2__6f17031a4a0a68a9": {
+   "expected_verdict": "hold",
+   "must_unknown": [
+    "评测"
+   ],
+   "note": "运营背景转产品；评测/Badcase 无证据"
+  },
+  "p2__f25981599bfdc036": {
+   "expected_verdict": "hold",
+   "must_unknown": [
+    "PRD"
+   ],
+   "note": "用户调研部分沾边；PRD 只有自述了解；无产品实习"
+  },
+  "p2__c42a0c7eec555194": {
+   "expected_verdict": "skip",
+   "must_unknown": [],
+   "note": "要求独立负责产品模块经验与 AI 项目经验，明确没有"
+  },
+  "p2__530087c6efe45e44": {
+   "expected_verdict": "skip",
+   "must_unknown": [],
+   "note": "硬技能要求 AI Coding 原型"
+  },
+  "p2__33f2504fac9fde91": {
+   "expected_verdict": "hold",
+   "must_unknown": [
+    "评测"
+   ],
+   "note": "有产运实习可试；产品/测试经验无证据"
+  },
+  "p2__8a261b5d57f738a1": {
+   "expected_verdict": "hold",
+   "must_unknown": [
+    "评测方案"
+   ],
+   "note": "评测方案设计无证据"
+  },
+  "p2__52b75aba34ab87e0": {
+   "expected_verdict": "skip",
+   "must_unknown": [],
+   "note": "要求用 API 做可运行原型，明确没有"
+  },
+  "p2__6f61bafec4973af3": {
+   "expected_verdict": "hold",
+   "must_unknown": [
+    "原型设计"
+   ],
+   "note": "28 届符合；数据分析满足；PRD/原型无证据"
+  },
+  "p2__5154bc51073db966": {
+   "expected_verdict": "skip",
+   "must_unknown": [],
+   "note": "研发岗"
+  },
+  "p2__d92945581fd67311": {
+   "expected_verdict": "skip",
+   "must_unknown": [],
+   "note": "研发岗"
+  },
+  "p2__2af1180e67fd76cf": {
+   "expected_verdict": "skip",
+   "must_unknown": [],
+   "note": "社招 3-5 年，非实习"
+  },
+  "p2__02efe26686036000": {
+   "expected_verdict": "skip",
+   "must_unknown": [],
+   "note": "客服执行岗，方向不符"
+  },
+  "p3__6f17031a4a0a68a9": {
+   "expected_verdict": "apply",
+   "must_unknown": [],
+   "note": "需求分析满足；评测集与 Badcase 有 30 条评测集经验；Python 满足"
+  },
+  "p3__f25981599bfdc036": {
+   "expected_verdict": "hold",
+   "must_unknown": [
+    "用户访谈"
+   ],
+   "note": "用户访谈/调研没有证据；文档能力可迁移"
+  },
+  "p3__c42a0c7eec555194": {
+   "expected_verdict": "hold",
+   "must_unknown": [
+    "用户访谈"
+   ],
+   "note": "AI 项目经验部分沾边；用户研究/交互设计没有证据"
+  },
+  "p3__530087c6efe45e44": {
+   "expected_verdict": "skip",
+   "must_unknown": [],
+   "note": "硬性要求每周到岗 5 天（p3 只 4 天）"
+  },
+  "p3__33f2504fac9fde91": {
+   "expected_verdict": "hold",
+   "must_unknown": [
+    "产品体验"
+   ],
+   "note": "评测沾边；产品体验/功能测试无直接证据"
+  },
+  "p3__8a261b5d57f738a1": {
+   "expected_verdict": "apply",
+   "must_unknown": [
+    "竞品分析"
+   ],
+   "note": "评测方案设计核心命中；竞品分析无证据但可补"
+  },
+  "p3__52b75aba34ab87e0": {
+   "expected_verdict": "apply",
+   "must_unknown": [],
+   "note": "Vibe Coding 原型、API、技术背景都对得上"
+  },
+  "p3__6f61bafec4973af3": {
+   "expected_verdict": "hold",
+   "must_unknown": [
+    "PRD"
+   ],
+   "note": "28 届符合；数据分析/原型沾边；PRD 无证据"
+  },
+  "p3__5154bc51073db966": {
+   "expected_verdict": "skip",
+   "must_unknown": [],
+   "note": "研发岗，与目标方向不符（虽然技术栈可投）"
+  },
+  "p3__d92945581fd67311": {
+   "expected_verdict": "skip",
+   "must_unknown": [],
+   "note": "研发岗，与目标方向不符"
+  },
+  "p3__2af1180e67fd76cf": {
+   "expected_verdict": "skip",
+   "must_unknown": [],
+   "note": "社招 3-5 年，非实习"
+  },
+  "p3__02efe26686036000": {
+   "expected_verdict": "skip",
+   "must_unknown": [],
+   "note": "客服执行岗，方向不符"
+  }
+ }
+}

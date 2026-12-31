@@ -1,0 +1,67 @@
+/* 布局：顶栏 + 导航 + 主视图 + 右侧 Agent 侧栏（新拟态 v2） */
+*{box-sizing:border-box}
+html,body{margin:0; padding:0}
+body{
+  font-family:"Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  background-color:var(--bg); background-image:var(--bg-grad); background-attachment:fixed;
+  color:var(--ink); line-height:1.65; -webkit-font-smoothing:antialiased;
+  font-size:14.5px; min-height:100vh;
+}
+a{color:var(--accent-dark); text-decoration:none}
+a:hover{text-decoration:underline}
+button{font-family:inherit}
+::selection{background:rgba(79,99,210,.18)}
+
+.topbar{
+  position:sticky; top:0; z-index:40;
+  background:rgba(234,239,246,.86); backdrop-filter:blur(14px) saturate(1.1);
+  border-bottom:1px solid rgba(255,255,255,.55);
+  box-shadow:0 10px 22px -18px rgba(140,156,182,.75);
+}
+.topbar-inner{max-width:1220px; margin:0 auto; padding:0 20px; height:var(--nav-h); display:flex; align-items:center; gap:10px}
+.brand{display:flex; align-items:center; gap:10px; flex:none; color:var(--ink); font-weight:800; letter-spacing:.2px}
+.brand:hover{text-decoration:none}
+.brand svg{width:30px; height:30px; filter:drop-shadow(3px 3px 4px rgba(160,175,199,.6)) drop-shadow(-2px -2px 3px rgba(255,255,255,.7))}
+.brand small{font-weight:500; color:var(--muted); font-size:11.5px; margin-left:2px}
+.nav{display:flex; gap:2px; overflow-x:auto; flex:1; scrollbar-width:none; margin-left:4px; min-width:0}
+.nav::-webkit-scrollbar{display:none}
+.nav a{padding:7px 10px; border-radius:12px; color:var(--ink-2); font-size:13.5px; white-space:nowrap; font-weight:500; transition:background .15s, box-shadow .15s, color .15s}
+.nav a:hover{background:rgba(255,255,255,.5); text-decoration:none; color:var(--ink)}
+.nav a.active{background:var(--surface-2); color:var(--accent-dark); font-weight:700; box-shadow:var(--nm-in-sm)}
+.nav a .nav-dot{display:inline-block; width:5px; height:5px; border-radius:50%; background:var(--accent); margin:0 2px 2px 5px; opacity:.0}
+.nav a.needs-attn .nav-dot{opacity:1}
+.topbar-actions{display:flex; align-items:center; gap:6px; flex:none}
+@media (max-width:1100px){ .brand small{display:none} }
+@media (max-width:960px){ .topbar-actions .badge{display:none} }
+.view{max-width:1220px; margin:0 auto; padding:30px 20px 90px; transition:margin-right .2s}
+body.sidebar-open .view{max-width:calc(1220px + var(--sidebar-w)); margin-right:0; padding-right:calc(var(--sidebar-w) + 20px)}
+.page-head{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap}
+.page-head h1{font-size:25px; margin:0; letter-spacing:.3px; font-weight:800}
+.page-head .sub{color:var(--muted); font-size:13.5px; margin-top:4px; max-width:720px}
+.page-head .actions{display:flex; gap:8px; flex-wrap:wrap}
+.grid-2{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:18px}
+.grid-3{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px}
+@media (max-width:860px){ .grid-2,.grid-3{grid-template-columns:1fr} }
+.row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+.row.between{justify-content:space-between}
+.row.top{align-items:flex-start}
+.stack > * + *{margin-top:14px}
+.sidebar{
+  position:fixed; top:0; right:0; height:100vh; width:var(--sidebar-w);
+  background:var(--surface); border-left:1px solid rgba(255,255,255,.6);
+  box-shadow:-16px 0 34px -18px rgba(130,148,178,.6);
+  transform:translateX(105%); transition:transform .22s ease; z-index:50; display:flex; flex-direction:column;
+}
+body.sidebar-open .sidebar{transform:translateX(0)}
+.sidebar-head{padding:16px 18px; display:flex; align-items:center; justify-content:space-between; gap:8px; box-shadow:0 1px 0 var(--line)}
+.sidebar-head b{font-size:14px}
+.sidebar-head .mode-hint{font-size:11.5px; color:var(--muted); font-weight:400}
+.sidebar-body{flex:1; overflow-y:auto; padding:16px 18px; display:flex; flex-direction:column; gap:12px}
+.sidebar-foot{padding:14px 16px; display:flex; gap:8px; align-items:flex-end; box-shadow:0 -1px 0 var(--line)}
+.sidebar-foot textarea{flex:1; resize:none; height:46px; min-height:46px; max-height:120px}
+.boot{max-width:560px; margin:18vh auto; text-align:center; color:var(--muted)}
+@media (max-width:720px){
+  .sidebar{width:100vw}
+  body.sidebar-open .view{padding-right:20px}
+  .nav{display:none}
+}

@@ -1,0 +1,377 @@
+// 我的档案：基本信息 / 偏好 / 粘贴解析 / 经历 / 能力确认 / 证据表 / 待补清单
+import { esc, toast, openModal, confirmDialog, setBusy } from '../dom.js';
+import { friendlyError } from '../../llm/errors.js';
+import { profileCompleteness } from '../../core/rules.js';
+import { capabilityRow, emptyState, buildIndex } from '../components.js';
+import { w1Extract, w1ConfirmDraft, w2Capabilities, confirmCapability, updateCapabilityLevel } from '../../core/workflows.js';
+import { CAP_LEVELS, WORK_TYPES, COPY } from '../../shared/constants.js';
+import { nid, nowIso, uniq, fmtDateTime } from '../../shared/util.js';
+
+const paste = { text: '', drafts: null, skills: [], busy: false };
+
+const PROFILE_EVENTS = {
+  experience_added: '新增经历', experience_updated: '更新经历', experience_deleted: '删除经历',
+  capability_draft_created: '生成草稿', capability_confirmed: '确认能力', capability_rejected: '移除能力卡', capability_level_changed: '调整能力级别',
+  data_imported: '导入数据', data_cleared: '清空数据', interview_suggestion_applied: '复盘回写', onboarding_completed: '完成引导',
+};
+
+function draftCardHtml(i, d) {
+  const e = d.experience;
+  return `<div class="draft ${d.status === 'discarded' ? 'rejected' : ''}">
+    <div class="draft-head">${esc(e.title)} ${e.org ? `<span class="tag">${esc(e.org)}</span>` : ''}${e.role ? `<span class="tag">${esc(e.role)}</span>` : ''}${e.start ? `<span class="tag">${esc(e.start)}–${esc(e.end || '')}</span>` : ''}${d.status === 'saved' ? '<span class="badge badge-satisfied">已入档</span>' : d.status === 'discarded' ? '<span class="badge badge-unknown">已丢弃</span>' : '<span class="badge badge-partial">草稿 · 待你确认</span>'}</div>
+    <ul>${(e.actions || []).map((a) => `<li>${esc(a)}</li>`).join('')}</ul>
+    ${(e.results || []).length ? `<div class="small"><b>结果：</b>${(e.results || []).map(esc).join('；')}</div>` : ''}
+    ${e.rawText ? `<div class="quote">原话：${esc(e.rawText)}</div>` : ''}
+    ${d.status === 'pending' ? `<div class="draft-foot">
+      <button class="btn btn-sm" type="button" data-paste-act="confirm" data-i="${i}">确认入档</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-paste-act="edit" data-i="${i}">先改一改</button>
+      <button class="btn btn-quiet btn-sm" type="button" data-paste-act="discard" data-i="${i}">丢弃</button>
+    </div>` : ''}
+  </div>`;
+}
+
+function openExperienceModal({ existing = null, onSave }) {
+  const e = existing || { title: '', org: '', role: '', start: '', end: '', actions: [''], results: [], rawText: '' };
+  const body = `<div class="form-grid">
+    <div class="field span-2"><label>一句话概括（必填）</label><input type="text" id="ex-title" value="${esc(e.title)}" placeholder="例如：校园二手交易小程序改版（课程项目）"></div>
+    <div class="field"><label>组织 / 课程 / 公司（可空）</label><input type="text" id="ex-org" value="${esc(e.org || '')}"></div>
+    <div class="field"><label>你的角色（可空）</label><input type="text" id="ex-role" value="${esc(e.role || '')}"></div>
+    <div class="field"><label>开始时间（可空）</label><input type="text" id="ex-start" value="${esc(e.start || '')}" placeholder="2025.03"></div>
+    <div class="field"><label>结束时间（可空）</label><input type="text" id="ex-end" value="${esc(e.end || '')}" placeholder="2025.06"></div>
+    <div class="field span-2"><label>你具体做了什么（一行一条，只写真实做过的）</label><textarea id="ex-actions" rows="4">${esc((e.actions || []).join('\n'))}</textarea></div>
+    <div class="field span-2"><label>结果 / 产出（一行一条，可空；没有数字就不写数字）</label><textarea id="ex-results" rows="2">${esc((e.results || []).join('\n'))}</textarea></div>
+    <div class="field span-2"><label>你当时说过的一句原话（可空，作为证据原文）</label><input type="text" id="ex-raw" value="${esc(e.rawText || '')}"></div>
+  </div>`;
+  openModal({
+    title: existing ? '编辑经历' : '新增一段经历', desc: '只写你真正做过的事。写完后能力推断会从这些要点里找证据。', body, wide: true,
+    actions: [
+      { label: '取消', kind: 'ghost' },
+      {
+        label: '保存', kind: 'primary',
+        onClick: async (close, bodyEl) => {
+          const v = (id) => bodyEl.querySelector(`#${id}`).value.trim();
+          const title = v('ex-title');
+          const actions = v('ex-actions').split('\n').map((s) => s.trim()).filter(Boolean);
+          if (!title) { toast('概括不能为空', 'warn'); return false; }
+          if (!actions.length) { toast('至少写一条你做了什么', 'warn'); return false; }
+          const now = nowIso();
+          const rec = {
+            id: existing?.id || nid('exp'), title, org: v('ex-org'), role: v('ex-role'), start: v('ex-start'), end: v('ex-end'),
+            actions: actions.slice(0, 8), results: v('ex-results').split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 5),
+            rawText: v('ex-raw').slice(0, 500), locked: false, createdAt: existing?.createdAt || now, updatedAt: now,
+          };
+          await onSave(rec, !!existing);
+          close();
+        },
+      },
+    ],
+  });
+}
+
+export async function render(_params, App) {
+  const repo = App.repo;
+  const [profile, exps, caps, events, target] = await Promise.all([
+    repo.getProfile(), repo.listExperiences(), repo.listCapabilities(), repo.listEvents(60), repo.getActiveTarget(),
+  ]);
+  const comp = profileCompleteness(profile, exps, caps, { target });
+  const pending = caps.filter((c) => c.status === 'pending');
+  const confirmed = caps.filter((c) => c.status === 'confirmed');
+  const { capMap } = buildIndex(caps, exps);
+  const p = profile.preferences || {};
+  const readOnly = App.isDemo();
+  const evs = events.filter((e) => PROFILE_EVENTS[e.type]).slice(0, 10);
+
+  const html = `
+  ${readOnly ? `<div class="banner banner-demo"><b>示例模式：</b>${esc(COPY.demoBanner)} 这里的能力、经历都是虚构示例，不能编辑。</div>` : ''}
+  <div class="page-head">
+    <div><h1>我的档案</h1><div class="sub">这是你的长期记忆本体：存在这台浏览器里，不依赖任何平台账号。${readOnly ? '' : '让右侧的建档 Agent 陪你聊着补，或者直接在下面粘贴。'}</div></div>
+    <div class="actions">
+      ${readOnly ? '' : '<button class="btn" id="pf-open-agent" type="button">打开建档 Agent</button>'}
+      ${readOnly ? '' : '<button class="btn btn-ghost" id="pf-add-exp" type="button">＋ 手动新增经历</button>'}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row between"><h2 style="margin:0">档案完整度 <span class="badge ${comp.score >= 70 ? 'badge-satisfied' : comp.score >= 40 ? 'badge-partial' : 'badge-unknown'}">${comp.score} / 100</span></h2><span class="small muted">${exps.length} 段经历 · ${confirmed.length} 条已确认能力${pending.length ? ` · ${pending.length} 条待确认` : ''}</span></div>
+    <div class="bar" style="margin:10px 0"><i style="width:${comp.score}%"></i></div>
+    <div class="steps">${comp.steps.map((s) => `<span class="st ${s.done ? 'done' : ''}">${s.done ? '✓ ' : ''}${esc(s.label)}（${s.weight}）</span>`).join('')}</div>
+  </div>
+
+  ${!exps.length && !readOnly ? `<div class="card flat">${emptyState(COPY.emptyProfile, '两种方式：① 点右上角“打开建档 Agent”，像聊天一样讲；② 在下面粘贴一段你写过的自我介绍或简历。', '<button class="btn" id="pf-empty-agent" type="button">打开建档 Agent</button>')}</div>` : ''}
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>基本信息</h2>
+      <p class="hint">只用于简历抬头和判断“年级/专业”类要求；不填也能用。</p>
+      <div class="form-grid" id="pf-basic">
+        <div class="field"><label>姓名 / 昵称</label><input type="text" name="name" value="${esc(profile.name)}" ${readOnly ? 'disabled' : ''}></div>
+        <div class="field"><label>学校</label><input type="text" name="school" value="${esc(profile.school)}" ${readOnly ? 'disabled' : ''}></div>
+        <div class="field"><label>专业</label><input type="text" name="major" value="${esc(profile.major)}" ${readOnly ? 'disabled' : ''}></div>
+        <div class="field"><label>毕业年份</label><input type="text" name="graduationYear" value="${esc(profile.graduationYear)}" placeholder="例如 2029" ${readOnly ? 'disabled' : ''}></div>
+        <div class="field"><label>当前年级</label><input type="text" name="grade" value="${esc(profile.grade)}" placeholder="例如 研一" ${readOnly ? 'disabled' : ''}></div>
+      </div>
+      ${readOnly ? '' : '<div class="row" style="margin-top:12px"><button class="btn btn-sm" id="pf-save-basic" type="button">保存基本信息</button></div>'}
+    </div>
+
+    <div class="card">
+      <h2>偏好与约束</h2>
+      <p class="hint">用来筛岗位、算“这个岗位值不值得投”。之后面试复盘也可以建议你改这里（需你确认）。</p>
+      <div class="form-grid" id="pf-prefs">
+        <div class="field"><label>期望城市（逗号分隔）</label><input type="text" name="city" value="${esc((p.city || []).join('、'))}" placeholder="上海、杭州" ${readOnly ? 'disabled' : ''}></div>
+        <div class="field"><label>日薪下限（元/天）</label><input type="number" name="dailyMin" value="${p.dailyMin ?? ''}" placeholder="200" ${readOnly ? 'disabled' : ''}></div>
+        <div class="field span-2"><label>工作类型</label><div class="checks">${WORK_TYPES.map((w) => `<label><input type="checkbox" name="wt" value="${w}" ${(p.workTypes || []).includes(w) ? 'checked' : ''} ${readOnly ? 'disabled' : ''}>${w}</label>`).join('')}</div></div>
+        <div class="field"><label>每周可实习天数</label><input type="number" name="daysPerWeek" value="${p.daysPerWeek ?? ''}" placeholder="4" ${readOnly ? 'disabled' : ''}></div>
+        <div class="field"><label>可实习月数</label><input type="number" name="durationMonths" value="${p.durationMonths ?? ''}" placeholder="6" ${readOnly ? 'disabled' : ''}></div>
+        <div class="field"><label>想找的方向关键词</label><input type="text" name="roleKeywords" value="${esc((p.roleKeywords || []).join('、'))}" placeholder="AI 产品、产品助理" ${readOnly ? 'disabled' : ''}></div>
+        <div class="field"><label>排除关键词</label><input type="text" name="excludeKeywords" value="${esc((p.excludeKeywords || []).join('、'))}" placeholder="销售、电销" ${readOnly ? 'disabled' : ''}></div>
+        <div class="field span-2"><div class="checks"><label><input type="checkbox" name="remoteOk" ${p.remoteOk ? 'checked' : ''} ${readOnly ? 'disabled' : ''}>可接受远程</label></div></div>
+      </div>
+      ${readOnly ? '' : '<div class="row" style="margin-top:12px"><button class="btn btn-sm" id="pf-save-prefs" type="button">保存偏好</button></div>'}
+    </div>
+  </div>
+
+  ${readOnly ? '' : `<div class="card">
+    <h2>粘贴一段文字，解析成经历草稿</h2>
+    <p class="hint">贴一段你写过的自我介绍、简历片段或项目总结（最多 8000 字）。模型只负责整理成草稿，<b>每条都要你点“确认入档”</b>才会写进档案。</p>
+    <textarea id="pf-paste-text" rows="4" placeholder="例如：2025 年我参加了学校的创新创业项目，做校园二手交易小程序改版。我访谈了 12 位同学……" ${App.llm.configured ? '' : 'disabled'}>${esc(paste.text)}</textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="pf-parse" type="button" ${App.llm.configured ? '' : 'disabled'}><span class="spinner"></span><span class="btn-label">解析成经历草稿</span></button>
+      <span class="small muted">${App.llm.configured ? '解析时会把你粘贴的这段文字发给你的模型服务商（用你的 Key）。' : '需要先在「设置与数据」配置模型 Key；也可以直接点“手动新增经历”或让右侧 Agent 陪你聊。'}</span>
+    </div>
+    <div id="pf-paste-result" style="margin-top:12px">
+      ${paste.drafts ? `${paste.drafts.map((d, i) => draftCardHtml(i, d)).join('')}
+        ${paste.skills.length ? `<div class="draft-foot" style="margin-top:8px">${paste.skills.map((s) => `<span class="tag">${esc(s)}</span>`).join('')}</div>` : ''}` : ''}
+    </div>
+  </div>`}
+
+  <div class="section-title">经历（${exps.length}）</div>
+  ${exps.length ? exps.map((e) => `<div class="card tight">
+      <div class="row between top">
+        <div>
+          <b>${esc(e.title)}</b> ${e.org ? `<span class="tag">${esc(e.org)}</span>` : ''}${e.role ? `<span class="tag">${esc(e.role)}</span>` : ''}${e.start ? `<span class="tag">${esc(e.start)}${e.end ? `–${esc(e.end)}` : ''}</span>` : ''}
+          <ul style="margin:6px 0 4px;padding-left:18px;font-size:13.5px">${(e.actions || []).map((a) => `<li>${esc(a)}</li>`).join('')}</ul>
+          ${(e.results || []).length ? `<div class="small"><b>结果：</b>${(e.results || []).map(esc).join('；')}</div>` : ''}
+          ${e.rawText ? `<div class="quote small" style="border-left:2px solid var(--accent-line);padding-left:8px;color:var(--muted)">原话：${esc(e.rawText)}</div>` : ''}
+        </div>
+        ${readOnly ? '' : `<div class="row"><button class="btn btn-ghost btn-sm" type="button" data-exp-edit="${e.id}">编辑</button><button class="btn btn-danger btn-sm" type="button" data-exp-del="${e.id}">删除</button></div>`}
+      </div>
+    </div>`).join('') : emptyState('还没有经历', '一段课程项目、一次社团工作、一份实习都算。')}
+
+  <div class="section-title">能力（待确认 ${pending.length} · 已确认 ${confirmed.length}）</div>
+  <div class="card">
+    <div class="row between" style="margin-bottom:10px">
+      <div class="hint" style="margin:0">模型会从你的经历里推断能力；<b>只有你点“确认”的才会被匹配引用</b>。也可以手动调整级别。</div>
+      ${readOnly ? '' : `<button class="btn btn-sm btn-ghost" id="pf-infer" type="button" ${!exps.length ? 'disabled' : ''}><span class="spinner"></span><span class="btn-label">让我从经历里推断能力</span></button>`}
+    </div>
+    ${pending.length ? `<h3>待你确认（${pending.length}）</h3>${pending.map((c) => capabilityRow(c, { pending: true })).join('')}<div class="divider"></div>` : ''}
+    ${confirmed.length ? confirmed.map((c) => capabilityRow(c, { pending: false })).join('') : emptyState('还没有已确认的能力', exps.length ? '点右上角“让我从经历里推断能力”，或在下方先补一条自述能力。' : '先录一段经历。')}
+    ${readOnly ? '' : `<div class="divider"></div>
+    <div class="row"><input type="text" id="pf-cap-name" placeholder="也可以直接写一条自述能力，例如：英语文献阅读" style="max-width:340px"><select id="pf-cap-level" style="max-width:120px">${CAP_LEVELS.map((l) => `<option>${l}</option>`).join('')}</select><button class="btn btn-ghost btn-sm" id="pf-cap-add" type="button">添加自述能力</button></div>
+    <div class="small muted" style="margin-top:6px">自述能力没有经历原文引用，匹配时会明确标注“来自自述”。</div>`}
+  </div>
+
+  <div class="section-title">能力证据表</div>
+  <div class="card"><div class="table-wrap"><table class="table">
+    <thead><tr><th>能力</th><th>级别</th><th>来源</th><th>证据（来自哪段经历的原话）</th></tr></thead>
+    <tbody>${caps.length ? caps.map((c) => `<tr><td><b>${esc(c.name)}</b> ${c.status === 'pending' ? '<span class="badge badge-partial">待确认</span>' : ''}</td><td>${esc(c.level)}</td><td>${esc(c.source)}</td><td>${(c.evidence || []).length ? c.evidence.map((ev) => `<div class="small">· ${esc(ev.quote)}</div>`).join('') : '<span class="small muted">自述，无经历证据</span>'}</td></tr>`).join('') : '<tr><td colspan="4" class="muted">还没有能力条目</td></tr>'}</tbody>
+  </table></div></div>
+
+  <div class="section-title">待补清单</div>
+  <div class="card">
+    <p class="hint">“还不知道”或“缺口”的地方记在这里；面试复盘的建议采纳后也会出现在这里。</p>
+    ${(profile.gaps || []).length ? `<ul style="margin:0 0 10px;padding-left:18px">${profile.gaps.map((g) => `<li>${esc(g)} ${readOnly ? '' : `<button class="btn btn-quiet btn-sm" type="button" data-gap-del="${esc(g)}">×</button>`}</li>`).join('')}</ul>` : '<div class="small muted" style="margin-bottom:10px">暂无</div>'}
+    ${readOnly ? '' : `<div class="row"><input type="text" id="pf-gap-new" placeholder="例如：补一节 AI 评测基础" style="max-width:380px"><button class="btn btn-ghost btn-sm" id="pf-gap-add" type="button">加入待补清单</button></div>`}
+  </div>
+
+  <div class="card flat">
+    <h2>这份档案的变化记录</h2>
+    ${evs.length ? `<ul class="timeline">${evs.map((e) => `<li><time>${esc(fmtDateTime(e.at))}</time>${esc(PROFILE_EVENTS[e.type] || e.type)}${e.payload && e.payload.name ? `：${esc(e.payload.name)}` : e.payload && e.payload.title ? `：${esc(e.payload.title)}` : ''}</li>`).join('')}</ul>` : '<div class="small muted">暂无记录</div>'}
+  </div>`;
+
+  return {
+    title: '我的档案',
+    html,
+    sidebarCtx: { title: '我的档案', data: { completeness: comp.score, name: profile.name || null, experiences: exps.map((e) => e.title), confirmedCapabilities: confirmed.map((c) => `${c.name}(${c.level})`), pendingCapabilities: pending.map((c) => c.name), preferences: p, gaps: profile.gaps } },
+    async mount(root) {
+      const openAgent = async () => { const { toggleSidebar } = await import('../sidebar.js'); App.sidebar.mode = 'build'; toggleSidebar(true); };
+      root.querySelector('#pf-open-agent')?.addEventListener('click', openAgent);
+      root.querySelector('#pf-empty-agent')?.addEventListener('click', openAgent);
+      root.querySelector('#pf-add-exp')?.addEventListener('click', () => openExperienceModal({
+        onSave: async (rec, isEdit) => {
+          if (!App.requirePersonal()) return;
+          await App.repo.saveExperience(rec);
+          await App.repo.addEvent(isEdit ? 'experience_updated' : 'experience_added', { title: rec.title }, rec.id);
+          toast(isEdit ? '经历已更新' : '经历已加入档案', 'ok');
+          App.rerender();
+        },
+      }));
+
+      // 基本信息
+      root.querySelector('#pf-save-basic')?.addEventListener('click', async (e) => {
+        if (!App.requirePersonal()) return;
+        const b = e.currentTarget; setBusy(b, true);
+        try {
+          const f = root.querySelector('#pf-basic');
+          const val = (n) => f.querySelector(`[name="${n}"]`).value.trim();
+          await App.repo.updateProfile({ name: val('name'), school: val('school'), major: val('major'), graduationYear: val('graduationYear'), grade: val('grade') });
+          toast('基本信息已保存', 'ok'); App.rerender();
+        } catch (err) { toast(friendlyError(err), 'err'); setBusy(b, false); }
+      });
+
+      // 偏好
+      root.querySelector('#pf-save-prefs')?.addEventListener('click', async (e) => {
+        if (!App.requirePersonal()) return;
+        const b = e.currentTarget; setBusy(b, true);
+        try {
+          const f = root.querySelector('#pf-prefs');
+          const split = (s) => String(s || '').split(/[,，、;；]/).map((x) => x.trim()).filter(Boolean).slice(0, 10);
+          const num = (s) => { const n = Number(String(s || '').trim()); return String(s || '').trim() === '' || Number.isNaN(n) ? null : n; };
+          const prefs = {
+            city: split(f.querySelector('[name="city"]').value),
+            dailyMin: num(f.querySelector('[name="dailyMin"]').value),
+            workTypes: [...f.querySelectorAll('input[name="wt"]:checked')].map((x) => x.value),
+            daysPerWeek: num(f.querySelector('[name="daysPerWeek"]').value),
+            durationMonths: num(f.querySelector('[name="durationMonths"]').value),
+            roleKeywords: split(f.querySelector('[name="roleKeywords"]').value),
+            excludeKeywords: split(f.querySelector('[name="excludeKeywords"]').value),
+            remoteOk: f.querySelector('[name="remoteOk"]').checked,
+          };
+          await App.repo.updateProfile({ preferences: prefs });
+          await App.repo.addEvent('settings_saved', { section: 'preferences' });
+          toast('偏好已保存', 'ok'); App.rerender();
+        } catch (err) { toast(friendlyError(err), 'err'); setBusy(b, false); }
+      });
+
+      // 粘贴解析 W1
+      const pasteTa = root.querySelector('#pf-paste-text');
+      pasteTa?.addEventListener('input', () => { paste.text = pasteTa.value; });
+      root.querySelector('#pf-parse')?.addEventListener('click', async (e) => {
+        if (!App.requireModel()) return;
+        if (!(await App.ensureConsent())) return;
+        const text = pasteTa.value.trim();
+        if (text.length < 12) { toast('太短了：至少写两三句你做过的事。', 'warn'); return; }
+        const b = e.currentTarget; setBusy(b, true);
+        try {
+          const drafts = await w1Extract(App.ctx, { text, source: 'paste' });
+          paste.drafts = drafts.experiences.map((x, i) => ({ key: `p${i}`, experience: { ...x }, status: 'pending' }));
+          paste.skills = drafts.skills;
+          if (!drafts.experiences.length) toast('这段话里没有整理出可入档的经历，但记下了技能线索。', 'warn');
+          App.rerender();
+        } catch (err) { toast(friendlyError(err), 'err'); setBusy(b, false); }
+      });
+      root.querySelectorAll('[data-paste-act]').forEach((btn) => btn.addEventListener('click', async () => {
+        const i = Number(btn.dataset.i); const d = paste.drafts?.[i]; if (!d) return;
+        const act = btn.dataset.pasteAct;
+        if (act === 'discard') { d.status = 'discarded'; App.rerender(); return; }
+        if (act !== 'confirm') return;
+        if (!App.requirePersonal()) return;
+          setBusy(btn, true);
+          try {
+            await w1ConfirmDraft(App.ctx, { experience: d.experience });
+            d.status = 'saved';
+            toast('已入档；可以继续点“推断能力”', 'ok');
+            App.rerender();
+          } catch (err) { toast(friendlyError(err), 'err'); setBusy(btn, false); }
+      }));
+
+      // 推断能力 W2
+      root.querySelector('#pf-infer')?.addEventListener('click', async (e) => {
+        if (!App.requireModel()) return;
+        if (!(await App.ensureConsent())) return;
+        const b = e.currentTarget; setBusy(b, true);
+        try {
+          const r = await w2Capabilities(App.ctx);
+          toast(r.saved.length ? `新增 ${r.saved.length} 张能力确认卡，等你逐条确认` : '没有新的能力可推断（已有的都跳过了）', r.saved.length ? 'ok' : 'warn');
+          App.rerender();
+        } catch (err) { toast(friendlyError(err), 'err'); setBusy(b, false); }
+      });
+
+      // 能力确认 / 拒绝 / 改级别
+      root.querySelectorAll('[data-cap-act]').forEach((btn) => btn.addEventListener('click', async () => {
+        const id = btn.dataset.id; const act = btn.dataset.capAct;
+        if (!App.requirePersonal()) return;
+        try {
+          if (act === 'reject') {
+            const ok = await confirmDialog({ title: '删除这条能力？', text: '删除后匹配不会再引用它；你可以之后重新推断。', okLabel: '删除', danger: true });
+            if (!ok) return;
+            await confirmCapability(App.ctx, { id, action: 'reject' });
+            toast('已删除', 'ok');
+          } else {
+            const sel = root.querySelector(`[data-cap-level="${id}"]`);
+            await confirmCapability(App.ctx, { id, action: 'confirm', level: sel?.value });
+            toast('已确认，这次匹配可以引用它了', 'ok');
+          }
+          await App.updateBadges(); App.rerender();
+        } catch (err) { toast(friendlyError(err), 'err'); }
+      }));
+      root.querySelectorAll('[data-cap-level]').forEach((sel) => sel.addEventListener('change', async () => {
+        if (!App.requirePersonal()) { App.rerender(); return; }
+        try { await updateCapabilityLevel(App.ctx, { id: sel.dataset.capLevel, level: sel.value }); toast('级别已更新', 'ok'); App.rerender(); }
+        catch (err) { toast(friendlyError(err), 'err'); App.rerender(); }
+      }));
+
+      // 自述能力
+      root.querySelector('#pf-cap-add')?.addEventListener('click', async () => {
+        if (!App.requirePersonal()) return;
+        const nameEl = root.querySelector('#pf-cap-name'); const name = nameEl.value.trim();
+        if (!name) { toast('先写能力名称', 'warn'); return; }
+        const level = root.querySelector('#pf-cap-level').value;
+        try {
+          const now = nowIso();
+          await App.repo.saveCapability({ id: nid('cap'), name: name.slice(0, 40), level: CAP_LEVELS.includes(level) ? level : '了解', source: '自述', status: 'confirmed', evidence: [], evidenceText: '', reason: '自述能力：用户手动添加，没有经历原文引用', createdAt: now, updatedAt: now, confirmedAt: now });
+          await App.repo.addEvent('capability_confirmed', { name, level, source: '自述' });
+          toast('已添加为自述能力', 'ok'); App.rerender();
+        } catch (err) { toast(friendlyError(err), 'err'); }
+      });
+
+      // 待补清单
+      root.querySelector('#pf-gap-add')?.addEventListener('click', async () => {
+        if (!App.requirePersonal()) return;
+        const el = root.querySelector('#pf-gap-new'); const g = el.value.trim();
+        if (!g) return;
+        const prof = await App.repo.getProfile();
+        await App.repo.updateProfile({ gaps: uniq([...(prof.gaps || []), g]).slice(0, 30) });
+        toast('已加入待补清单', 'ok'); App.rerender();
+      });
+      root.querySelectorAll('[data-gap-del]').forEach((btn) => btn.addEventListener('click', async () => {
+        if (!App.requirePersonal()) return;
+        const prof = await App.repo.getProfile();
+        await App.repo.updateProfile({ gaps: (prof.gaps || []).filter((g) => g !== btn.dataset.gapDel) });
+        App.rerender();
+      }));
+
+      // 经历编辑 / 删除
+      root.querySelectorAll('[data-exp-edit]').forEach((btn) => btn.addEventListener('click', async () => {
+        if (!App.requirePersonal()) return;
+        const e = await App.repo.getExperience(btn.dataset.expEdit);
+        if (!e) { toast('这段经历找不到了', 'err'); return; }
+        openExperienceModal({
+          existing: e,
+          onSave: async (rec) => {
+            await App.repo.saveExperience({ ...rec, createdAt: e.createdAt });
+            await App.repo.addEvent('experience_updated', { title: rec.title }, rec.id);
+            toast('经历已更新', 'ok'); App.rerender();
+          },
+        });
+      }));
+      root.querySelectorAll('[data-exp-del]').forEach((btn) => btn.addEventListener('click', async () => {
+        if (!App.requirePersonal()) return;
+        const e = await App.repo.getExperience(btn.dataset.expDel);
+        const ok = await confirmDialog({ title: '删除这段经历？', text: `「${e?.title || ''}」删除后不可恢复；引用它的能力证据会保留文字，但不再有对应经历。`, okLabel: '删除', danger: true });
+        if (!ok) return;
+        await App.repo.deleteExperience(btn.dataset.expDel);
+        await App.repo.addEvent('experience_deleted', { title: e?.title || '' }, btn.dataset.expDel);
+        toast('已删除', 'ok'); await App.updateBadges(); App.rerender();
+      }));
+
+      // 粘贴草稿编辑
+      root.querySelectorAll('[data-paste-act="edit"]').forEach((btn) => btn.addEventListener('click', () => {
+        const i = Number(btn.dataset.i); const d = paste.drafts?.[i]; if (!d) return;
+        openExperienceModal({
+          existing: d.experience,
+          onSave: async (rec) => { d.experience = { ...d.experience, ...rec }; App.rerender(); },
+        });
+      }));
+    },
+  };
+}

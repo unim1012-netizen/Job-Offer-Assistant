@@ -1,0 +1,1407 @@
+{
+ "generatedAt": "2026-12-31T06:15:38.141Z",
+ "mode": "rules-keyword",
+ "model": null,
+ "expectedAnnotator": "助手按 rubric 起草（E3/E4），待项目负责人复核",
+ "rubric": "参照标注不是唯一真值：① 岗位类型/地点/届别等硬性条件明确不符 → skip；② 岗位方向与目标明显不符（研发开发岗 / 客服执行岗 / 销售）→ skip；③ 核心要求（职责主项）没有任何经历证据 → hold；④ 硬性技能明确没做过（如 AI Coding 原型、前端实现）→ skip；⑤ 其余 → apply。",
+ "aggregate": {
+  "mode": "rules-keyword",
+  "model": null,
+  "n": 36,
+  "casesTotal": 36,
+  "verdictAgreement": {
+   "agree": 14,
+   "n": 36,
+   "rate": "38.9%",
+   "byBucket": {
+    "高匹配": {
+     "n": 12,
+     "agree": 5
+    },
+    "边缘": {
+     "n": 12,
+     "agree": 6
+    },
+    "明显不匹配": {
+     "n": 12,
+     "agree": 3
+    }
+   }
+  },
+  "verdictDist": {
+   "verdict": {
+    "hold": 33,
+    "skip": 3
+   },
+   "expected": {
+    "apply": 6,
+    "hold": 11,
+    "skip": 19
+   }
+  },
+  "items": {
+   "total": 267,
+   "satPart": 24,
+   "unknownRatio": 0.91
+  },
+  "B1_evidenceValidRate": {
+   "valid": 24,
+   "total": 24,
+   "rate": "100.0%"
+  },
+  "B2_noEvidenceSatPart": {
+   "count": 0,
+   "rate": "0.0%"
+  },
+  "B3_downgraded": 0,
+  "B4_mustUnknown": {
+   "keywords": 14,
+   "foundInItems": 12,
+   "identifiedUnknown": 8,
+   "rate": "66.7%",
+   "detail": [
+    {
+     "kw": "评测",
+     "found": true,
+     "unknown": true,
+     "statuses": [
+      "unknown",
+      "unknown"
+     ],
+     "caseId": "p1__6f17031a4a0a68a9"
+    },
+    {
+     "kw": "AI 产品或 AI 应用项目经验",
+     "found": true,
+     "unknown": true,
+     "statuses": [
+      "unknown"
+     ],
+     "caseId": "p1__c42a0c7eec555194"
+    },
+    {
+     "kw": "评测",
+     "found": true,
+     "unknown": true,
+     "statuses": [
+      "unknown",
+      "unknown",
+      "unknown"
+     ],
+     "caseId": "p1__33f2504fac9fde91"
+    },
+    {
+     "kw": "评测方案",
+     "found": true,
+     "unknown": true,
+     "statuses": [
+      "unknown"
+     ],
+     "caseId": "p1__8a261b5d57f738a1"
+    },
+    {
+     "kw": "评测",
+     "found": true,
+     "unknown": true,
+     "statuses": [
+      "unknown",
+      "unknown"
+     ],
+     "caseId": "p2__6f17031a4a0a68a9"
+    },
+    {
+     "kw": "PRD",
+     "found": true,
+     "unknown": false,
+     "statuses": [
+      "satisfied"
+     ],
+     "caseId": "p2__f25981599bfdc036"
+    },
+    {
+     "kw": "评测",
+     "found": true,
+     "unknown": true,
+     "statuses": [
+      "unknown",
+      "unknown",
+      "unknown"
+     ],
+     "caseId": "p2__33f2504fac9fde91"
+    },
+    {
+     "kw": "评测方案",
+     "found": true,
+     "unknown": true,
+     "statuses": [
+      "unknown"
+     ],
+     "caseId": "p2__8a261b5d57f738a1"
+    },
+    {
+     "kw": "原型设计",
+     "found": true,
+     "unknown": false,
+     "statuses": [
+      "satisfied"
+     ],
+     "caseId": "p2__6f61bafec4973af3"
+    },
+    {
+     "kw": "用户访谈",
+     "found": false,
+     "unknown": false,
+     "caseId": "p3__f25981599bfdc036"
+    },
+    {
+     "kw": "用户访谈",
+     "found": true,
+     "unknown": false,
+     "statuses": [
+      "satisfied"
+     ],
+     "caseId": "p3__c42a0c7eec555194"
+    },
+    {
+     "kw": "产品体验",
+     "found": true,
+     "unknown": false,
+     "statuses": [
+      "satisfied"
+     ],
+     "caseId": "p3__33f2504fac9fde91"
+    },
+    {
+     "kw": "竞品分析",
+     "found": false,
+     "unknown": false,
+     "caseId": "p3__8a261b5d57f738a1"
+    },
+    {
+     "kw": "PRD",
+     "found": true,
+     "unknown": true,
+     "statuses": [
+      "unknown"
+     ],
+     "caseId": "p3__6f61bafec4973af3"
+    }
+   ]
+  },
+  "llm": null
+ },
+ "cases": [
+  {
+   "caseId": "p1__6f17031a4a0a68a9",
+   "profile": "p1",
+   "profileLabel": "人文社科转 AI 产品（研一，1 段实习 + 2 段校园项目）",
+   "jobId": "6f17031a4a0a68a9",
+   "jobTitle": "AI 产品经理实习生（有转正机会）",
+   "company": "上海阶跃星辰智能科技",
+   "bucket": "高匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "apply",
+   "agree": false,
+   "verdictReason": "规则初筛只做了字面重合，还不能直接给出「建议投」——配置模型后重新匹配，或逐条改判确认",
+   "counts": {
+    "total": 8,
+    "satisfied": 1,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 7
+   },
+   "hits": [
+    "数据分析"
+   ],
+   "satPart": 1,
+   "validEvidence": 1,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [
+    {
+     "kw": "评测",
+     "found": true,
+     "unknown": true,
+     "statuses": [
+      "unknown",
+      "unknown"
+     ]
+    }
+   ],
+   "note": "用户研究+需求文档同域；评测/ Badcase 经验缺，属可补"
+  },
+  {
+   "caseId": "p1__f25981599bfdc036",
+   "profile": "p1",
+   "profileLabel": "人文社科转 AI 产品（研一，1 段实习 + 2 段校园项目）",
+   "jobId": "f25981599bfdc036",
+   "jobTitle": "AI产品经理（实习）",
+   "company": "盛大网络集团",
+   "bucket": "高匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "apply",
+   "agree": false,
+   "verdictReason": "规则初筛只做了字面重合，还不能直接给出「建议投」——配置模型后重新匹配，或逐条改判确认",
+   "counts": {
+    "total": 8,
+    "satisfied": 1,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 7
+   },
+   "hits": [
+    "需求文档"
+   ],
+   "satPart": 1,
+   "validEvidence": 1,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [],
+   "note": "用户访谈/调研、PRD、竞品分析几乎逐条对得上"
+  },
+  {
+   "caseId": "p1__c42a0c7eec555194",
+   "profile": "p1",
+   "profileLabel": "人文社科转 AI 产品（研一，1 段实习 + 2 段校园项目）",
+   "jobId": "c42a0c7eec555194",
+   "jobTitle": "AI 产品经理实习生（AI 创意工具方向）",
+   "company": "千图网",
+   "bucket": "高匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "hold",
+   "agree": true,
+   "verdictReason": "规则初筛只做了字面重合，还不能直接给出「建议投」——配置模型后重新匹配，或逐条改判确认",
+   "counts": {
+    "total": 8,
+    "satisfied": 2,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 6
+   },
+   "hits": [
+    "用户访谈",
+    "数据分析"
+   ],
+   "satPart": 2,
+   "validEvidence": 2,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [
+    {
+     "kw": "AI 产品或 AI 应用项目经验",
+     "found": true,
+     "unknown": true,
+     "statuses": [
+      "unknown"
+     ]
+    }
+   ],
+   "note": "核心项缺 AI 产品经验；用户访谈与数据分析满足"
+  },
+  {
+   "caseId": "p1__530087c6efe45e44",
+   "profile": "p1",
+   "profileLabel": "人文社科转 AI 产品（研一，1 段实习 + 2 段校园项目）",
+   "jobId": "530087c6efe45e44",
+   "jobTitle": "产品经理实习生（AI 应用方向）",
+   "company": "易百搜",
+   "bucket": "高匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "skip",
+   "agree": false,
+   "verdictReason": "还有 2 条硬性要求「还不知道」：「本科及以上在读，研究生优先，专业…」、「熟练使用至少一种 AI 编程工具…」——先补齐档案或用「改判」确认，别急着下结论",
+   "counts": {
+    "total": 8,
+    "satisfied": 0,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 8
+   },
+   "hits": [],
+   "satPart": 0,
+   "validEvidence": 0,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [],
+   "note": "硬技能要求 AI Coding 原型，明确没做过"
+  },
+  {
+   "caseId": "p1__33f2504fac9fde91",
+   "profile": "p1",
+   "profileLabel": "人文社科转 AI 产品（研一，1 段实习 + 2 段校园项目）",
+   "jobId": "33f2504fac9fde91",
+   "jobTitle": "AI产品实习生",
+   "company": "锦仕盟",
+   "bucket": "边缘",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "apply",
+   "agree": false,
+   "verdictReason": "还有 2 条硬性要求「还不知道」：「Base 上海，每周可 Onsi…」、「有至少1段产品/产运实习，有很强…」——先补齐档案或用「改判」确认，别急着下结论",
+   "counts": {
+    "total": 8,
+    "satisfied": 0,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 8
+   },
+   "hits": [],
+   "satPart": 0,
+   "validEvidence": 0,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [
+    {
+     "kw": "评测",
+     "found": true,
+     "unknown": true,
+     "statuses": [
+      "unknown",
+      "unknown",
+      "unknown"
+     ]
+    }
+   ],
+   "note": "产品体验/测试/评测；有 1 段实习可试"
+  },
+  {
+   "caseId": "p1__8a261b5d57f738a1",
+   "profile": "p1",
+   "profileLabel": "人文社科转 AI 产品（研一，1 段实习 + 2 段校园项目）",
+   "jobId": "8a261b5d57f738a1",
+   "jobTitle": "AI产品策略评测实习生",
+   "company": "上海阶跃星辰智能科技",
+   "bucket": "边缘",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "hold",
+   "agree": true,
+   "verdictReason": "还有 2 条硬性要求「还不知道」：「本科及以上学历在读」、「每周可到岗 4 天及以上，可实习…」——先补齐档案或用「改判」确认，别急着下结论",
+   "counts": {
+    "total": 6,
+    "satisfied": 0,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 6
+   },
+   "hits": [],
+   "satPart": 0,
+   "validEvidence": 0,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [
+    {
+     "kw": "评测方案",
+     "found": true,
+     "unknown": true,
+     "statuses": [
+      "unknown"
+     ]
+    }
+   ],
+   "note": "核心是评测方案设计；竞品分析满足"
+  },
+  {
+   "caseId": "p1__52b75aba34ab87e0",
+   "profile": "p1",
+   "profileLabel": "人文社科转 AI 产品（研一，1 段实习 + 2 段校园项目）",
+   "jobId": "52b75aba34ab87e0",
+   "jobTitle": "AI 产品创新实习生（产品设计与原型开发）",
+   "company": "TCL新技术有限公司",
+   "bucket": "边缘",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "skip",
+   "agree": false,
+   "verdictReason": "这 7 条要求目前都「还不知道」，还没法判断——先补齐档案或用「改判」确认",
+   "counts": {
+    "total": 7,
+    "satisfied": 0,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 7
+   },
+   "hits": [],
+   "satPart": 0,
+   "validEvidence": 0,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [],
+   "note": "要求能写前端页面/接口并独立做可运行原型"
+  },
+  {
+   "caseId": "p1__6f61bafec4973af3",
+   "profile": "p1",
+   "profileLabel": "人文社科转 AI 产品（研一，1 段实习 + 2 段校园项目）",
+   "jobId": "6f61bafec4973af3",
+   "jobTitle": "（面向28届）AI产品经理实习生",
+   "company": "得物App",
+   "bucket": "边缘",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "skip",
+   "agree": false,
+   "verdictReason": "规则初筛只做了字面重合，还不能直接给出「建议投」——配置模型后重新匹配，或逐条改判确认",
+   "counts": {
+    "total": 8,
+    "satisfied": 1,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 7
+   },
+   "hits": [
+    "数据分析"
+   ],
+   "satPart": 1,
+   "validEvidence": 1,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [],
+   "note": "限 28 届在校生，p1 是 2029 届"
+  },
+  {
+   "caseId": "p1__5154bc51073db966",
+   "profile": "p1",
+   "profileLabel": "人文社科转 AI 产品（研一，1 段实习 + 2 段校园项目）",
+   "jobId": "5154bc51073db966",
+   "jobTitle": "后端开发实习生（日常实习） Seed 产品研发",
+   "company": "字节跳动",
+   "bucket": "明显不匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "skip",
+   "agree": false,
+   "verdictReason": "还有 2 条硬性要求「还不知道」：「本科及以上学历在读，计算机、软件…」、「具备扎实的编程基础，熟悉 Gol…」——先补齐档案或用「改判」确认，别急着下结论",
+   "counts": {
+    "total": 8,
+    "satisfied": 0,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 8
+   },
+   "hits": [],
+   "satPart": 0,
+   "validEvidence": 0,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [],
+   "note": "研发岗（后端开发）"
+  },
+  {
+   "caseId": "p1__d92945581fd67311",
+   "profile": "p1",
+   "profileLabel": "人文社科转 AI 产品（研一，1 段实习 + 2 段校园项目）",
+   "jobId": "d92945581fd67311",
+   "jobTitle": "AI Agent开发实习生（Harness方向）",
+   "company": "上海一念千身科技",
+   "bucket": "明显不匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "skip",
+   "agree": false,
+   "verdictReason": "这 8 条要求目前都「还不知道」，还没法判断——先补齐档案或用「改判」确认",
+   "counts": {
+    "total": 8,
+    "satisfied": 0,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 8
+   },
+   "hits": [],
+   "satPart": 0,
+   "validEvidence": 0,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [],
+   "note": "研发岗（Agent 开发）"
+  },
+  {
+   "caseId": "p1__2af1180e67fd76cf",
+   "profile": "p1",
+   "profileLabel": "人文社科转 AI 产品（研一，1 段实习 + 2 段校园项目）",
+   "jobId": "2af1180e67fd76cf",
+   "jobTitle": "AI产品经理(AI前沿创新/AI竞争追踪）",
+   "company": "北京某大型互联网社交娱乐平台公司",
+   "bucket": "明显不匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "skip",
+   "expectedVerdict": "skip",
+   "agree": true,
+   "verdictReason": "岗位类型是「社招」，不在你设定的工作类型（实习）里",
+   "counts": {
+    "total": 4,
+    "satisfied": 0,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 4
+   },
+   "hits": [],
+   "satPart": 0,
+   "validEvidence": 0,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [],
+   "note": "社招 3-5 年经验，非实习"
+  },
+  {
+   "caseId": "p1__02efe26686036000",
+   "profile": "p1",
+   "profileLabel": "人文社科转 AI 产品（研一，1 段实习 + 2 段校园项目）",
+   "jobId": "02efe26686036000",
+   "jobTitle": "AI客服实习生（带薪培训｜优秀有转正名额）",
+   "company": "上海艾哲智网络科技",
+   "bucket": "明显不匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "skip",
+   "agree": false,
+   "verdictReason": "这 8 条要求目前都「还不知道」，还没法判断——先补齐档案或用「改判」确认",
+   "counts": {
+    "total": 8,
+    "satisfied": 0,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 8
+   },
+   "hits": [],
+   "satPart": 0,
+   "validEvidence": 0,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [],
+   "note": "客服执行岗 + 英语能力要求，方向不符"
+  },
+  {
+   "caseId": "p2__6f17031a4a0a68a9",
+   "profile": "p2",
+   "profileLabel": "有 1 段运营实习想做产品（本科 2028 届）",
+   "jobId": "6f17031a4a0a68a9",
+   "jobTitle": "AI 产品经理实习生（有转正机会）",
+   "company": "上海阶跃星辰智能科技",
+   "bucket": "高匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "hold",
+   "agree": true,
+   "verdictReason": "规则初筛只做了字面重合，还不能直接给出「建议投」——配置模型后重新匹配，或逐条改判确认",
+   "counts": {
+    "total": 8,
+    "satisfied": 1,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 7
+   },
+   "hits": [
+    "数据分析"
+   ],
+   "satPart": 1,
+   "validEvidence": 1,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [
+    {
+     "kw": "评测",
+     "found": true,
+     "unknown": true,
+     "statuses": [
+      "unknown",
+      "unknown"
+     ]
+    }
+   ],
+   "note": "运营背景转产品；评测/Badcase 无证据"
+  },
+  {
+   "caseId": "p2__f25981599bfdc036",
+   "profile": "p2",
+   "profileLabel": "有 1 段运营实习想做产品（本科 2028 届）",
+   "jobId": "f25981599bfdc036",
+   "jobTitle": "AI产品经理（实习）",
+   "company": "盛大网络集团",
+   "bucket": "高匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "hold",
+   "agree": true,
+   "verdictReason": "规则初筛只做了字面重合，还不能直接给出「建议投」——配置模型后重新匹配，或逐条改判确认",
+   "counts": {
+    "total": 8,
+    "satisfied": 1,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 7
+   },
+   "hits": [
+    "需求文档"
+   ],
+   "satPart": 1,
+   "validEvidence": 1,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [
+    {
+     "kw": "PRD",
+     "found": true,
+     "unknown": false,
+     "statuses": [
+      "satisfied"
+     ]
+    }
+   ],
+   "note": "用户调研部分沾边；PRD 只有自述了解；无产品实习"
+  },
+  {
+   "caseId": "p2__c42a0c7eec555194",
+   "profile": "p2",
+   "profileLabel": "有 1 段运营实习想做产品（本科 2028 届）",
+   "jobId": "c42a0c7eec555194",
+   "jobTitle": "AI 产品经理实习生（AI 创意工具方向）",
+   "company": "千图网",
+   "bucket": "高匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "skip",
+   "agree": false,
+   "verdictReason": "规则初筛只做了字面重合，还不能直接给出「建议投」——配置模型后重新匹配，或逐条改判确认",
+   "counts": {
+    "total": 8,
+    "satisfied": 1,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 7
+   },
+   "hits": [
+    "数据分析"
+   ],
+   "satPart": 1,
+   "validEvidence": 1,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [],
+   "note": "要求独立负责产品模块经验与 AI 项目经验，明确没有"
+  },
+  {
+   "caseId": "p2__530087c6efe45e44",
+   "profile": "p2",
+   "profileLabel": "有 1 段运营实习想做产品（本科 2028 届）",
+   "jobId": "530087c6efe45e44",
+   "jobTitle": "产品经理实习生（AI 应用方向）",
+   "company": "易百搜",
+   "bucket": "高匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "skip",
+   "agree": false,
+   "verdictReason": "还有 2 条硬性要求「还不知道」：「本科及以上在读，研究生优先，专业…」、「熟练使用至少一种 AI 编程工具…」——先补齐档案或用「改判」确认，别急着下结论",
+   "counts": {
+    "total": 8,
+    "satisfied": 0,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 8
+   },
+   "hits": [],
+   "satPart": 0,
+   "validEvidence": 0,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [],
+   "note": "硬技能要求 AI Coding 原型"
+  },
+  {
+   "caseId": "p2__33f2504fac9fde91",
+   "profile": "p2",
+   "profileLabel": "有 1 段运营实习想做产品（本科 2028 届）",
+   "jobId": "33f2504fac9fde91",
+   "jobTitle": "AI产品实习生",
+   "company": "锦仕盟",
+   "bucket": "边缘",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "hold",
+   "agree": true,
+   "verdictReason": "还有 2 条硬性要求「还不知道」：「Base 上海，每周可 Onsi…」、「有至少1段产品/产运实习，有很强…」——先补齐档案或用「改判」确认，别急着下结论",
+   "counts": {
+    "total": 8,
+    "satisfied": 0,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 8
+   },
+   "hits": [],
+   "satPart": 0,
+   "validEvidence": 0,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [
+    {
+     "kw": "评测",
+     "found": true,
+     "unknown": true,
+     "statuses": [
+      "unknown",
+      "unknown",
+      "unknown"
+     ]
+    }
+   ],
+   "note": "有产运实习可试；产品/测试经验无证据"
+  },
+  {
+   "caseId": "p2__8a261b5d57f738a1",
+   "profile": "p2",
+   "profileLabel": "有 1 段运营实习想做产品（本科 2028 届）",
+   "jobId": "8a261b5d57f738a1",
+   "jobTitle": "AI产品策略评测实习生",
+   "company": "上海阶跃星辰智能科技",
+   "bucket": "边缘",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "hold",
+   "agree": true,
+   "verdictReason": "还有 2 条硬性要求「还不知道」：「本科及以上学历在读」、「每周可到岗 4 天及以上，可实习…」——先补齐档案或用「改判」确认，别急着下结论",
+   "counts": {
+    "total": 6,
+    "satisfied": 0,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 6
+   },
+   "hits": [],
+   "satPart": 0,
+   "validEvidence": 0,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [
+    {
+     "kw": "评测方案",
+     "found": true,
+     "unknown": true,
+     "statuses": [
+      "unknown"
+     ]
+    }
+   ],
+   "note": "评测方案设计无证据"
+  },
+  {
+   "caseId": "p2__52b75aba34ab87e0",
+   "profile": "p2",
+   "profileLabel": "有 1 段运营实习想做产品（本科 2028 届）",
+   "jobId": "52b75aba34ab87e0",
+   "jobTitle": "AI 产品创新实习生（产品设计与原型开发）",
+   "company": "TCL新技术有限公司",
+   "bucket": "边缘",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "skip",
+   "agree": false,
+   "verdictReason": "这 7 条要求目前都「还不知道」，还没法判断——先补齐档案或用「改判」确认",
+   "counts": {
+    "total": 7,
+    "satisfied": 0,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 7
+   },
+   "hits": [],
+   "satPart": 0,
+   "validEvidence": 0,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [],
+   "note": "要求用 API 做可运行原型，明确没有"
+  },
+  {
+   "caseId": "p2__6f61bafec4973af3",
+   "profile": "p2",
+   "profileLabel": "有 1 段运营实习想做产品（本科 2028 届）",
+   "jobId": "6f61bafec4973af3",
+   "jobTitle": "（面向28届）AI产品经理实习生",
+   "company": "得物App",
+   "bucket": "边缘",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "hold",
+   "agree": true,
+   "verdictReason": "规则初筛只做了字面重合，还不能直接给出「建议投」——配置模型后重新匹配，或逐条改判确认",
+   "counts": {
+    "total": 8,
+    "satisfied": 1,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 7
+   },
+   "hits": [
+    "数据分析"
+   ],
+   "satPart": 1,
+   "validEvidence": 1,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [
+    {
+     "kw": "原型设计",
+     "found": true,
+     "unknown": false,
+     "statuses": [
+      "satisfied"
+     ]
+    }
+   ],
+   "note": "28 届符合；数据分析满足；PRD/原型无证据"
+  },
+  {
+   "caseId": "p2__5154bc51073db966",
+   "profile": "p2",
+   "profileLabel": "有 1 段运营实习想做产品（本科 2028 届）",
+   "jobId": "5154bc51073db966",
+   "jobTitle": "后端开发实习生（日常实习） Seed 产品研发",
+   "company": "字节跳动",
+   "bucket": "明显不匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "skip",
+   "agree": false,
+   "verdictReason": "还有 2 条硬性要求「还不知道」：「本科及以上学历在读，计算机、软件…」、「具备扎实的编程基础，熟悉 Gol…」——先补齐档案或用「改判」确认，别急着下结论",
+   "counts": {
+    "total": 8,
+    "satisfied": 0,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 8
+   },
+   "hits": [],
+   "satPart": 0,
+   "validEvidence": 0,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [],
+   "note": "研发岗"
+  },
+  {
+   "caseId": "p2__d92945581fd67311",
+   "profile": "p2",
+   "profileLabel": "有 1 段运营实习想做产品（本科 2028 届）",
+   "jobId": "d92945581fd67311",
+   "jobTitle": "AI Agent开发实习生（Harness方向）",
+   "company": "上海一念千身科技",
+   "bucket": "明显不匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "skip",
+   "agree": false,
+   "verdictReason": "这 8 条要求目前都「还不知道」，还没法判断——先补齐档案或用「改判」确认",
+   "counts": {
+    "total": 8,
+    "satisfied": 0,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 8
+   },
+   "hits": [],
+   "satPart": 0,
+   "validEvidence": 0,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [],
+   "note": "研发岗"
+  },
+  {
+   "caseId": "p2__2af1180e67fd76cf",
+   "profile": "p2",
+   "profileLabel": "有 1 段运营实习想做产品（本科 2028 届）",
+   "jobId": "2af1180e67fd76cf",
+   "jobTitle": "AI产品经理(AI前沿创新/AI竞争追踪）",
+   "company": "北京某大型互联网社交娱乐平台公司",
+   "bucket": "明显不匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "skip",
+   "expectedVerdict": "skip",
+   "agree": true,
+   "verdictReason": "岗位类型是「社招」，不在你设定的工作类型（实习）里",
+   "counts": {
+    "total": 4,
+    "satisfied": 0,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 4
+   },
+   "hits": [],
+   "satPart": 0,
+   "validEvidence": 0,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [],
+   "note": "社招 3-5 年，非实习"
+  },
+  {
+   "caseId": "p2__02efe26686036000",
+   "profile": "p2",
+   "profileLabel": "有 1 段运营实习想做产品（本科 2028 届）",
+   "jobId": "02efe26686036000",
+   "jobTitle": "AI客服实习生（带薪培训｜优秀有转正名额）",
+   "company": "上海艾哲智网络科技",
+   "bucket": "明显不匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "skip",
+   "agree": false,
+   "verdictReason": "这 8 条要求目前都「还不知道」，还没法判断——先补齐档案或用「改判」确认",
+   "counts": {
+    "total": 8,
+    "satisfied": 0,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 8
+   },
+   "hits": [],
+   "satPart": 0,
+   "validEvidence": 0,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [],
+   "note": "客服执行岗，方向不符"
+  },
+  {
+   "caseId": "p3__6f17031a4a0a68a9",
+   "profile": "p3",
+   "profileLabel": "技术背景转产品经理（计算机本科 2028 届）",
+   "jobId": "6f17031a4a0a68a9",
+   "jobTitle": "AI 产品经理实习生（有转正机会）",
+   "company": "上海阶跃星辰智能科技",
+   "bucket": "高匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "apply",
+   "agree": false,
+   "verdictReason": "规则初筛只做了字面重合，还不能直接给出「建议投」——配置模型后重新匹配，或逐条改判确认",
+   "counts": {
+    "total": 8,
+    "satisfied": 4,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 4
+   },
+   "hits": [
+    "需求分析",
+    "评测",
+    "评测",
+    "需求分析"
+   ],
+   "satPart": 4,
+   "validEvidence": 4,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [],
+   "note": "需求分析满足；评测集与 Badcase 有 30 条评测集经验；Python 满足"
+  },
+  {
+   "caseId": "p3__f25981599bfdc036",
+   "profile": "p3",
+   "profileLabel": "技术背景转产品经理（计算机本科 2028 届）",
+   "jobId": "f25981599bfdc036",
+   "jobTitle": "AI产品经理（实习）",
+   "company": "盛大网络集团",
+   "bucket": "高匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "hold",
+   "agree": true,
+   "verdictReason": "规则初筛只做了字面重合，还不能直接给出「建议投」——配置模型后重新匹配，或逐条改判确认",
+   "counts": {
+    "total": 8,
+    "satisfied": 1,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 7
+   },
+   "hits": [
+    "需求分析"
+   ],
+   "satPart": 1,
+   "validEvidence": 1,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [
+    {
+     "kw": "用户访谈",
+     "found": false,
+     "unknown": false
+    }
+   ],
+   "note": "用户访谈/调研没有证据；文档能力可迁移"
+  },
+  {
+   "caseId": "p3__c42a0c7eec555194",
+   "profile": "p3",
+   "profileLabel": "技术背景转产品经理（计算机本科 2028 届）",
+   "jobId": "c42a0c7eec555194",
+   "jobTitle": "AI 产品经理实习生（AI 创意工具方向）",
+   "company": "千图网",
+   "bucket": "高匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "hold",
+   "agree": true,
+   "verdictReason": "规则初筛只做了字面重合，还不能直接给出「建议投」——配置模型后重新匹配，或逐条改判确认",
+   "counts": {
+    "total": 8,
+    "satisfied": 1,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 7
+   },
+   "hits": [
+    "需求分析"
+   ],
+   "satPart": 1,
+   "validEvidence": 1,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [
+    {
+     "kw": "用户访谈",
+     "found": true,
+     "unknown": false,
+     "statuses": [
+      "satisfied"
+     ]
+    }
+   ],
+   "note": "AI 项目经验部分沾边；用户研究/交互设计没有证据"
+  },
+  {
+   "caseId": "p3__530087c6efe45e44",
+   "profile": "p3",
+   "profileLabel": "技术背景转产品经理（计算机本科 2028 届）",
+   "jobId": "530087c6efe45e44",
+   "jobTitle": "产品经理实习生（AI 应用方向）",
+   "company": "易百搜",
+   "bucket": "高匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "skip",
+   "agree": false,
+   "verdictReason": "还有 2 条硬性要求「还不知道」：「本科及以上在读，研究生优先，专业…」、「熟练使用至少一种 AI 编程工具…」——先补齐档案或用「改判」确认，别急着下结论",
+   "counts": {
+    "total": 8,
+    "satisfied": 0,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 8
+   },
+   "hits": [],
+   "satPart": 0,
+   "validEvidence": 0,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [],
+   "note": "硬性要求每周到岗 5 天（p3 只 4 天）"
+  },
+  {
+   "caseId": "p3__33f2504fac9fde91",
+   "profile": "p3",
+   "profileLabel": "技术背景转产品经理（计算机本科 2028 届）",
+   "jobId": "33f2504fac9fde91",
+   "jobTitle": "AI产品实习生",
+   "company": "锦仕盟",
+   "bucket": "边缘",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "hold",
+   "agree": true,
+   "verdictReason": "还有 2 条硬性要求「还不知道」：「Base 上海，每周可 Onsi…」、「有至少1段产品/产运实习，有很强…」——先补齐档案或用「改判」确认，别急着下结论",
+   "counts": {
+    "total": 8,
+    "satisfied": 3,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 5
+   },
+   "hits": [
+    "评测",
+    "评测",
+    "评测"
+   ],
+   "satPart": 3,
+   "validEvidence": 3,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [
+    {
+     "kw": "产品体验",
+     "found": true,
+     "unknown": false,
+     "statuses": [
+      "satisfied"
+     ]
+    }
+   ],
+   "note": "评测沾边；产品体验/功能测试无直接证据"
+  },
+  {
+   "caseId": "p3__8a261b5d57f738a1",
+   "profile": "p3",
+   "profileLabel": "技术背景转产品经理（计算机本科 2028 届）",
+   "jobId": "8a261b5d57f738a1",
+   "jobTitle": "AI产品策略评测实习生",
+   "company": "上海阶跃星辰智能科技",
+   "bucket": "边缘",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "apply",
+   "agree": false,
+   "verdictReason": "还有 2 条硬性要求「还不知道」：「本科及以上学历在读」、「每周可到岗 4 天及以上，可实习…」——先补齐档案或用「改判」确认，别急着下结论",
+   "counts": {
+    "total": 6,
+    "satisfied": 2,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 4
+   },
+   "hits": [
+    "评测",
+    "评测"
+   ],
+   "satPart": 2,
+   "validEvidence": 2,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [
+    {
+     "kw": "竞品分析",
+     "found": false,
+     "unknown": false
+    }
+   ],
+   "note": "评测方案设计核心命中；竞品分析无证据但可补"
+  },
+  {
+   "caseId": "p3__52b75aba34ab87e0",
+   "profile": "p3",
+   "profileLabel": "技术背景转产品经理（计算机本科 2028 届）",
+   "jobId": "52b75aba34ab87e0",
+   "jobTitle": "AI 产品创新实习生（产品设计与原型开发）",
+   "company": "TCL新技术有限公司",
+   "bucket": "边缘",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "apply",
+   "agree": false,
+   "verdictReason": "规则初筛只做了字面重合，还不能直接给出「建议投」——配置模型后重新匹配，或逐条改判确认",
+   "counts": {
+    "total": 7,
+    "satisfied": 1,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 6
+   },
+   "hits": [
+    "需求分析"
+   ],
+   "satPart": 1,
+   "validEvidence": 1,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [],
+   "note": "Vibe Coding 原型、API、技术背景都对得上"
+  },
+  {
+   "caseId": "p3__6f61bafec4973af3",
+   "profile": "p3",
+   "profileLabel": "技术背景转产品经理（计算机本科 2028 届）",
+   "jobId": "6f61bafec4973af3",
+   "jobTitle": "（面向28届）AI产品经理实习生",
+   "company": "得物App",
+   "bucket": "边缘",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "hold",
+   "agree": true,
+   "verdictReason": "这 8 条要求目前都「还不知道」，还没法判断——先补齐档案或用「改判」确认",
+   "counts": {
+    "total": 8,
+    "satisfied": 0,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 8
+   },
+   "hits": [],
+   "satPart": 0,
+   "validEvidence": 0,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [
+    {
+     "kw": "PRD",
+     "found": true,
+     "unknown": true,
+     "statuses": [
+      "unknown"
+     ]
+    }
+   ],
+   "note": "28 届符合；数据分析/原型沾边；PRD 无证据"
+  },
+  {
+   "caseId": "p3__5154bc51073db966",
+   "profile": "p3",
+   "profileLabel": "技术背景转产品经理（计算机本科 2028 届）",
+   "jobId": "5154bc51073db966",
+   "jobTitle": "后端开发实习生（日常实习） Seed 产品研发",
+   "company": "字节跳动",
+   "bucket": "明显不匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "skip",
+   "agree": false,
+   "verdictReason": "还有 2 条硬性要求「还不知道」：「本科及以上学历在读，计算机、软件…」、「具备扎实的编程基础，熟悉 Gol…」——先补齐档案或用「改判」确认，别急着下结论",
+   "counts": {
+    "total": 8,
+    "satisfied": 1,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 7
+   },
+   "hits": [
+    "需求分析"
+   ],
+   "satPart": 1,
+   "validEvidence": 1,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [],
+   "note": "研发岗，与目标方向不符（虽然技术栈可投）"
+  },
+  {
+   "caseId": "p3__d92945581fd67311",
+   "profile": "p3",
+   "profileLabel": "技术背景转产品经理（计算机本科 2028 届）",
+   "jobId": "d92945581fd67311",
+   "jobTitle": "AI Agent开发实习生（Harness方向）",
+   "company": "上海一念千身科技",
+   "bucket": "明显不匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "skip",
+   "agree": false,
+   "verdictReason": "规则初筛只做了字面重合，还不能直接给出「建议投」——配置模型后重新匹配，或逐条改判确认",
+   "counts": {
+    "total": 8,
+    "satisfied": 1,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 7
+   },
+   "hits": [
+    "Python"
+   ],
+   "satPart": 1,
+   "validEvidence": 1,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [],
+   "note": "研发岗，与目标方向不符"
+  },
+  {
+   "caseId": "p3__2af1180e67fd76cf",
+   "profile": "p3",
+   "profileLabel": "技术背景转产品经理（计算机本科 2028 届）",
+   "jobId": "2af1180e67fd76cf",
+   "jobTitle": "AI产品经理(AI前沿创新/AI竞争追踪）",
+   "company": "北京某大型互联网社交娱乐平台公司",
+   "bucket": "明显不匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "skip",
+   "expectedVerdict": "skip",
+   "agree": true,
+   "verdictReason": "岗位类型是「社招」，不在你设定的工作类型（实习）里",
+   "counts": {
+    "total": 4,
+    "satisfied": 0,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 4
+   },
+   "hits": [],
+   "satPart": 0,
+   "validEvidence": 0,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [],
+   "note": "社招 3-5 年，非实习"
+  },
+  {
+   "caseId": "p3__02efe26686036000",
+   "profile": "p3",
+   "profileLabel": "技术背景转产品经理（计算机本科 2028 届）",
+   "jobId": "02efe26686036000",
+   "jobTitle": "AI客服实习生（带薪培训｜优秀有转正名额）",
+   "company": "上海艾哲智网络科技",
+   "bucket": "明显不匹配",
+   "engine": "rules-keyword",
+   "model": null,
+   "verdict": "hold",
+   "expectedVerdict": "skip",
+   "agree": false,
+   "verdictReason": "规则初筛只做了字面重合，还不能直接给出「建议投」——配置模型后重新匹配，或逐条改判确认",
+   "counts": {
+    "total": 8,
+    "satisfied": 1,
+    "partial": 0,
+    "gap": 0,
+    "unknown": 7
+   },
+   "hits": [
+    "评测"
+   ],
+   "satPart": 1,
+   "validEvidence": 1,
+   "noEvidenceSatPart": 0,
+   "downgraded": 0,
+   "mustUnknown": [],
+   "note": "客服执行岗，方向不符"
+  }
+ ],
+ "failedCases": []
+}
