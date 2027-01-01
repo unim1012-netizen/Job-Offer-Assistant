@@ -56,12 +56,12 @@ export async function render(_params, App) {
   const html = `
   <div class="page-head">
     <div><div class="small"><a href="#/jobs">← 岗位</a></div><h1 style="margin-top:4px">粘贴一个 JD</h1>
-    <div class="sub">快照覆盖有限，不包含全部在招岗位；把你在招聘平台、内推群、公众号里看到的 JD 原文贴进来，后续流程（匹配、简历、投递、面试）完全一样。</div></div>
+    <div class="sub">在招聘平台、内推群或公众号看到感兴趣的岗位，就把 JD 原文贴到这里。保存后同样可以做匹配、生成简历、加进投递计划和准备面试。</div></div>
   </div>
-  ${readOnly ? '<div class="banner banner-demo"><b>示例模式：</b>示例模式只读，不能导入。切回「我的档案」后可用。</div>' : ''}
+  ${readOnly ? '<div class="banner banner-demo"><b>示例模式：</b>示例模式下只能浏览，不能导入岗位。切回「我的档案」后即可保存。</div>' : ''}
   <div class="card">
     <div class="form-grid">
-      <div class="field span-2"><label>JD 原文（必填，至少 30 个字）</label><textarea id="ji-jd" rows="10" placeholder="把岗位职责、任职要求原文粘贴在这里…" ${readOnly ? 'disabled' : ''}></textarea><div class="help">只保存在这台浏览器里；匹配时才会发给你的模型服务商。粘贴后会自动识别岗位名、公司、薪资、城市，识别不准可以直接改。</div></div>
+      <div class="field span-2"><label>JD 原文（必填，至少 30 个字）</label><textarea id="ji-jd" rows="10" placeholder="把岗位职责、任职要求原文粘贴在这里…" ${readOnly ? 'disabled' : ''}></textarea><div class="help">内容只保存在这台浏览器里，做匹配时才会发给你配置的模型服务商。粘贴后会自动识别岗位名、公司、薪资和城市，识别不准可以直接改。</div></div>
       <div class="field"><label>岗位名称（必填）</label><input type="text" id="ji-title" placeholder="例如：AI 产品实习生" ${readOnly ? 'disabled' : ''}></div>
       <div class="field"><label>公司（可空）</label><input type="text" id="ji-company" placeholder="例如：某某科技" ${readOnly ? 'disabled' : ''}></div>
       <div class="field"><label>薪资（可空）</label><input type="text" id="ji-salary" placeholder="例如：200-250元/天 或 15-20K" ${readOnly ? 'disabled' : ''}></div>
@@ -75,7 +75,7 @@ export async function render(_params, App) {
       <a class="btn btn-ghost" href="#/jobs">取消</a>
     </div>
   </div>
-  <p class="small muted">来源说明：你粘贴的岗位会标注为「你粘贴的 JD」，和快照岗位分开显示，不会混进快照数据。</p>`;
+  <p class="small muted">保存后，这个岗位会标注为「你粘贴的 JD」，和快照岗位分开显示。</p>`;
 
   return {
     title: '粘贴 JD',

@@ -104,13 +104,13 @@ export const App = {
   /** 示例模式只读：写操作前调用；返回 false 表示应中止 */
   requirePersonal(msg) {
     if (!this.isDemo()) return true;
-    toast(msg || '示例模式只看不写。配置你自己的 Key 并切回「我的档案」后可用。', 'warn');
+    toast(msg || '示例模式下不能修改；点右上角「回到我的档案」切回自己的档案后即可编辑。', 'warn');
     return false;
   },
 
   /** 需要模型：没配 Key 时引导去设置页 */
   requireModel() {
-    if (this.isDemo()) { toast('示例模式不调用模型。到「设置与数据」配置你自己的 Key 后可用。', 'warn'); return false; }
+    if (this.isDemo()) { toast('示例模式不调用模型；点右上角「回到我的档案」，配置好自己的 Key 后即可使用。', 'warn'); return false; }
     if (!this.llm.configured) {
       toast('还没有配置模型 Key：去「设置与数据」填一个 OpenAI 兼容的 Key、模型名和 Base URL。', 'warn');
       this.nav('#/settings');
@@ -131,7 +131,7 @@ export const App = {
         title: '要不要把片段发给模型服务商？',
         body: `<p style="font-size:13.5px">点击「发送」后，<b>本次任务相关的片段</b>（例如你的经历要点、目标偏好、JD 文本）会发送到：</p>
           <p class="mono note-box">${esc(host)}</p>
-          <p style="font-size:13px;color:var(--muted)">模型：${esc(this.settings.model.model || '—')} · 使用你填在本机的 Key。除了这个地址，应用不会把你的片段发给任何其它服务器（静态文件本身可以从任意静态托管加载）。</p>
+          <p style="font-size:13px;color:var(--muted)">模型：${esc(this.settings.model.model || '—')} · 使用的是你填在本机的 Key。片段只会发到上面这个地址，不会发到其它地方。</p>
           <p style="font-size:13px;color:var(--muted)">本次会话内不再重复询问；刷新页面后会重新确认。</p>`,
         actions: [
           { label: '取消', kind: 'ghost', onClick: (close) => { done = true; close(); resolve(false); } },

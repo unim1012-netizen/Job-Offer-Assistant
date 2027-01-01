@@ -34,7 +34,7 @@ export async function render(_params, App) {
   const userCount = jobs.length - snapCount;
 
   const html = `
-  ${App.isDemo() ? '<div class="banner banner-demo"><b>示例模式：</b>这里只有 3 个虚构岗位，用来演示匹配、简历、投递和面试复盘。</div>' : ''}
+  ${App.isDemo() ? '<div class="banner banner-demo"><b>示例模式：</b>这里只有 3 个虚构岗位，用来演示匹配、简历、投递和面试复盘；可以随便点，不会写入你的档案，也不会调用模型。</div>' : ''}
   <div class="page-head">
     <div><h1>岗位</h1><div class="sub">${App.isDemo() ? '虚构示例岗位' : `${esc(SNAPSHOT_LABEL)} · 共 ${jobs.length} 个（快照 ${snapCount} + 你粘贴的 ${userCount}）`}</div></div>
     <div class="actions"><a class="btn" href="#/jobs/import">＋ 粘贴一个 JD</a></div>
@@ -57,7 +57,7 @@ export async function render(_params, App) {
   </div>
 
   <div class="row between" style="margin:6px 0 12px"><div class="small muted">符合条件 <b>${list.length}</b> / ${jobs.length} 个岗位${state.q ? ` · 关键词「${esc(state.q)}」` : ''}</div>
-  <div class="small muted">匹配结论只在点开岗位后才生成，不会自动批量调用模型。</div></div>
+  <div class="small muted">匹配结论在你点开某个岗位后才生成，一次只处理当前这一个岗位。</div></div>
 
   ${list.length ? `<div class="grid-2">${list.map((j) => {
     const m = matchByJob[j.id];

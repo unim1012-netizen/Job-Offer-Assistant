@@ -26,15 +26,15 @@ export async function render(params, App) {
 
   const needBlock = !match && !readOnly ? `<div class="card flat">
     <h3>怎么拿到匹配结论</h3>
-    <p class="hint">模型把 JD 拆成 4–10 条要求 → 逐条对照你<b>已确认</b>的能力与经历 → 规则引擎给三档建议（建议投 / 暂缓 / 不建议）。</p>
+    <p class="hint">点「开始匹配（用模型）」后，模型会把 JD 拆成 4–10 条要求 → 逐条对照你<b>已确认</b>的能力与经历 → 再由规则算出三档建议（建议投 / 暂缓 / 不建议）。还没有 Key 时，可以先点「不用模型，规则初筛」看个大概。</p>
     <ul class="small" style="margin:0;padding-left:18px">
       <li>已确认能力：<b>${confirmedCaps.length}</b> 条 ${confirmedCaps.length ? '' : '——先去<a href="#/profile">我的档案</a>确认至少 1 条'}</li>
-      <li>模型 Key：<b>${App.llm.configured ? '已配置（' + esc(App.settings.model.model) + '）' : '未配置'}</b>${App.llm.configured ? '' : '——去<a href="#/settings">设置与数据</a>填写；或先用下面的“规则初筛”'}</li>
+      <li>模型 Key：<b>${App.llm.configured ? '已配置（' + esc(App.settings.model.model) + '）' : '未配置'}</b>${App.llm.configured ? '' : '——去<a href="#/settings">设置与数据</a>填写；或先用下面的「不用模型，规则初筛」'}</li>
     </ul>
   </div>` : '';
 
   const html = `
-  ${readOnly ? '<div class="banner banner-demo"><b>示例模式：</b>你正在看虚构示例，不是你自己的档案。</div>' : ''}
+  ${readOnly ? `<div class="banner banner-demo"><b>示例模式：</b>${esc(COPY.demoBanner)}可以随便点，不会写入你的档案，也不会调用模型。</div>` : ''}
   <div class="page-head">
     <div>
       <div class="small"><a href="#/jobs">← 岗位</a></div>
@@ -64,7 +64,7 @@ export async function render(params, App) {
     ${match.summary ? `<div class="banner banner-muted"><b>模型对这份 JD 的概括：</b>${esc(match.summary)}</div>` : ''}
     <div class="section-title">逐条对照（${match.items.length} 条要求）</div>
     <div class="card">
-      <p class="hint">每条都是四态之一：<b>满足</b>（有证据）/ <b>部分满足</b>（证据只覆盖一部分）/ <b>缺口</b>（档案里没有）/ <b>还不知道</b>（档案未提供、JD 未写明、或证据不足）。点“证据”能看到你档案里的原话。判断不对可以自己改判。</p>
+      <p class="hint">每条要求都会判成四态之一：<b>满足</b>（有证据）/ <b>部分满足</b>（证据只覆盖一部分）/ <b>缺口</b>（档案里没有）/ <b>还不知道</b>（档案未提供、JD 未写明、或证据不足）。点「证据」能看到你档案里的原话；觉得判得不对，直接在每条下面改判，建议会跟着重新计算。</p>
       ${match.items.map((it, i) => requirementCard(it, i, { capMap, expById, canOverride: !readOnly })).join('')}
     </div>` : (readOnly ? '' : `<div class="card flat">${emptyState('这个岗位还没有匹配结论', '点上面的按钮开始；匹配需要你已确认的能力与模型 Key。')}</div>`)}
 
@@ -76,16 +76,16 @@ export async function render(params, App) {
     ${app ? `<div class="row between"><div><b>已加入投递计划</b><div class="small muted">当前状态：<b>${esc(app.status)}</b> · 最近更新 ${esc(fmtDateTime(app.updatedAt))}</div></div>
         ${readOnly ? '' : `<div class="row"><select id="jd-app-status" style="width:auto">${APPLICATION_STATUS.map((s) => `<option ${s === app.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>`}</div>
       ${(app.history || []).length > 1 ? `<div class="divider"></div><ul class="timeline">${app.history.map((h) => `<li><time>${esc(fmtDateTime(h.at))}</time>${esc(h.status)}</li>`).join('')}</ul>` : ''}`
-      : `<p class="hint" style="margin:0">投递动作由你自己完成（我们不自动投递）；加到计划里只是方便你记录进度。${match ? `按当前建议，先记为「${match.verdict.verdict === 'apply' ? '建议投' : '暂缓'}」。` : ''}</p>
+      : `<p class="hint" style="margin:0">投递由你自己去招聘平台完成，这里只帮你记录进度。点「加入投递计划」后，这条会先按当前建议记为「${match && match.verdict.verdict === 'apply' ? '建议投' : '暂缓'}」；真正投出去了，记得回来把状态改成「已投递」。</p>
         ${readOnly ? '' : `<div class="row" style="margin-top:10px"><button class="btn btn-ghost btn-sm" id="jd-add-app" type="button">加入投递计划</button></div>`}`}
   </div>
 
   <div class="section-title">JD 原文</div>
   <div class="card">
     <div class="doc-body">${esc(job.jdText || '（没有 JD 原文）')}</div>
-    <details class="fold" style="margin-top:12px"><summary>数据来源 / 这份 JD 是哪来的</summary><div class="fold-body">
-      ${isSnapshot ? `<p>${esc(SNAPSHOT_LABEL)}。岗位于 2026-12-18 采集并脱敏（移除招聘者姓名与联系方式、链接追踪参数），岗位可能已下线或信息已变化，请以原页面为准。</p>` : job.source === 'demo_fictional' ? '<p>这是虚构示例岗位，公司、薪资、JD 全部为演示编写，不对应任何真实招聘信息。</p>' : `<p>这是你自己粘贴的 JD，导入时间 ${esc(fmtDateTime(job.capturedAt))}。内容未经核实。</p>`}
-      <p class="muted">快照覆盖有限，不代表市场上全部岗位。</p>
+    <details class="fold" style="margin-top:12px"><summary>这份 JD 是哪来的</summary><div class="fold-body">
+      ${isSnapshot ? `<p>${esc(SNAPSHOT_LABEL)}。岗位于 2026-12-18 采集并脱敏（移除了招聘者姓名、联系方式与链接追踪参数）；岗位可能已下线或信息有变化，投递前请点右上角「原页面」核对。</p>` : job.source === 'demo_fictional' ? '<p>这是虚构示例岗位，公司、薪资、JD 全部为演示编写，不对应任何真实招聘信息。</p>' : `<p>这是你自己粘贴的 JD，保存时间 ${esc(fmtDateTime(job.capturedAt))}；投递前请以原始招聘页面为准。</p>`}
+      <p class="muted">快照只包含 2026-12-18 当天的公开岗位；没收录到的岗位，点右上角「粘贴一个 JD」加进来即可。</p>
     </div></details>
   </div>`;
 

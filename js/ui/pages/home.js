@@ -47,14 +47,14 @@ export async function render(_params, App) {
           : !resumes.length
             ? { t: '生成一版针对性简历', d: '在匹配过的岗位详情页里点「生成简历草稿」，改完记得导出 Markdown。', href: '#/jobs', cta: '去岗位' }
             : !apps.length
-              ? { t: '把想投的岗位加进投递计划', d: '投递状态由你自己更新，我们不替你点“投递”。', href: '#/applications', cta: '去投递计划' }
-              : { t: '面试后回来写复盘', d: '把面试里被问住的点写下来，让我总结成可以回写进档案的建议。', href: '#/interview', cta: '去面试' };
+              ? { t: '把想投的岗位加进投递计划', d: '投完之后回到这里更新状态，从「建议投」改成「已投递」，之后就按面试、结果接着记录。', href: '#/applications', cta: '去投递计划' }
+              : { t: '面试后回来写复盘', d: '把面试里被问住的点写下来，会总结成可以回写进档案的建议，挑你要的采纳即可。', href: '#/interview', cta: '去面试' };
 
   const html = `
   ${App.isDemo() ? demoBanner() : ''}
   <div class="hero">
     <h1>${profile.name ? `${esc(profile.name)}，这是你的求职工作台` : '欢迎来到你的求职工作台'}</h1>
-    <p>一个不依赖任何平台的 AI 求职 Agent：记住你是谁、做过什么，帮你判断每个岗位值不值得投，并且每次判断都能翻回证据。</p>
+    <p>把经历、能力和判断记在同一份长期记忆里：帮你找到方向，判断每个岗位值不值得投，并让每一次判断都能翻回你档案里的证据。</p>
     ${App.isDemo() ? '' : `<div class="privacy">${esc(COPY.privacyHome)}</div>`}
   </div>
 
@@ -66,7 +66,7 @@ export async function render(_params, App) {
 
   <div class="card">
     <h2>你的求职飞轮</h2>
-    <p class="hint">每一步都写进同一份长期记忆（存在这台浏览器里）；平台不持有它，换工具不用重来。</p>
+    <p class="hint">每一步的结果都写进同一份长期记忆（保存在这台浏览器里）；换设备时用「设置与数据」里的导出 / 导入搬走。</p>
     <div class="steps">${fly.map(([label, done]) => `<span class="st ${done ? 'done' : ''}">${done ? '✓ ' : ''}${esc(label)}</span>`).join('<span class="muted">→</span>')}</div>
     <div class="divider"></div>
     <div class="row between">
@@ -88,7 +88,7 @@ export async function render(_params, App) {
     </div>
     <div class="card tight">
       <h3>③ 拿真实 JD 来对照</h3>
-      <p class="hint">${App.isDemo() ? '3 个虚构示例岗位，演示四态匹配与简历。' : `${jobs.length} 个岗位（含 2026-12-18 快照），也可以粘贴你看中的 JD。`}</p>
+      <p class="hint">${App.isDemo() ? '3 个虚构示例岗位，用来演示四态匹配与简历。' : `${jobs.length} 个岗位（含 2026-12-18 快照），也可以粘贴你自己看到的 JD。`}</p>
       <div class="row"><a class="btn btn-sm btn-ghost" href="#/jobs">浏览岗位</a><a class="btn btn-sm btn-ghost" href="#/jobs/import">粘贴 JD</a></div>
     </div>
   </div>
@@ -98,12 +98,12 @@ export async function render(_params, App) {
       <a class="btn btn-sm btn-ghost" href="#/jobs/demo_job_1">看一个匹配示例</a>
       <a class="btn btn-sm btn-ghost" href="#/resume/demo_res_1">看简历示例</a>
       <a class="btn btn-sm btn-ghost" href="#/interview/demo_int_1">看面试复盘回写</a>
-      <a class="btn btn-sm btn-ghost" href="#/settings">看隐私与数据</a>
+      <a class="btn btn-sm btn-ghost" href="#/settings">看数据与联网说明</a>
     </div></div>` : ''}
 
   <div class="card">
     <h2>最近发生的事</h2>
-    <p class="hint">本机记录（只在你这台浏览器里），用于你回顾“这份档案是怎么长出来的”。</p>
+    <p class="hint">这里记下你对档案做过的每一步（只保存在这台浏览器里），方便你回看这份档案是怎么一点点长起来的。</p>
     ${events.length ? `<ul class="timeline">${events.map((e) => `<li><time>${esc(fmtDateTime(e.at))}</time>${esc(EVENT_LABEL[e.type] || e.type)}${e.payload && e.payload.title ? `：${esc(e.payload.title)}` : e.payload && e.payload.verdict ? `（${esc(VERDICT_LABEL[e.payload.verdict] || '')}）` : ''}</li>`).join('')}</ul>`
       : emptyState('还没有记录', '录入第一段经历后，这里会开始出现时间线。')}
   </div>`;

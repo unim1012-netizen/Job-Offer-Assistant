@@ -59,8 +59,8 @@ export function renderSidebar() {
 
 function renderEmpty(mode) {
   const tips = mode === 'build'
-    ? '我是建档 Agent。像聊天一样讲讲你做过的事：课程项目、实习、科研、社团都行。<br>我只整理成草稿，<b>你点「确认入档」才会写进档案</b>。'
-    : `我只能看到当前页面的数据，帮你翻译成大白话。<br>${App.isDemo() ? '示例模式不调用模型。' : '准备好的回答会显示在这里。'}`;
+    ? '我是建档 Agent：像聊天一样讲讲你做过的事（课程项目、实习、科研、社团都行）。我会把它们整理成经历草稿，<b>你点「确认入档」后才会写进档案</b>。'
+    : `我只看得到当前页面的数据，可以帮你解释页面上的数字和下一步该做什么。<br>${App.isDemo() ? '示例模式下不调用模型。' : '回答会显示在这里。'}`;
   const sug = mode === 'build'
     ? ['我做过一个课程项目：和 3 个同学一起研究康德的时间观，我负责查文献和写第三章', '我在一家创业公司实习过两个月，帮老板整理用户反馈、画原型、写需求文档']
     : ['这个页面是什么意思？', '我现在下一步该做什么？'];
@@ -208,10 +208,10 @@ async function sendExplain(text) {
   try {
     if (App.isDemo()) {
       msg.loading = false;
-      msg.text = `示例模式不调用模型。下面是当前页面的数据摘要：\n${truncate(JSON.stringify(ctx.data || {}), 500)}`;
+      msg.text = `示例模式下不调用模型。下面是当前页面的数据摘要：\n${truncate(JSON.stringify(ctx.data || {}), 500)}`;
     } else if (!App.llm.configured) {
       msg.loading = false;
-      msg.text = '还没有配置模型 Key。到「设置与数据」填好 Key、模型名和 Base URL 后，我就能基于当前页面回答你。';
+      msg.text = '还没有配置模型 Key。到「设置与数据」填好 Key、模型名和 Base URL 后，就可以基于当前页面回答你。';
     } else if (!(await App.ensureConsent())) {
       msg.loading = false; msg.text = '已取消发送。';
     } else {

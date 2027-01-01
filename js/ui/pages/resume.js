@@ -4,6 +4,7 @@ import { friendlyError } from '../../llm/errors.js';
 import { w5TailorResume, w5SaveResume, markResumeExported } from '../../core/workflows.js';
 import { emptyState } from '../components.js';
 import { fmtDate, safeFileName, truncate } from '../../shared/util.js';
+import { COPY } from '../../shared/constants.js';
 
 function exportName(title) {
   return `简历_${safeFileName(title || '未命名')}_${fmtDate(new Date().toISOString())}.md`;
@@ -19,9 +20,9 @@ export async function render(params, App) {
     const [resumes, jobs] = await Promise.all([repo.listResumes(), repo.listJobs()]);
     const jobById = Object.fromEntries(jobs.map((j) => [j.id, j]));
     const html = `
-    ${readOnly ? '<div class="banner banner-demo"><b>示例模式：</b>你正在看虚构示例，不是你自己的档案。</div>' : ''}
+    ${readOnly ? `<div class="banner banner-demo"><b>示例模式：</b>${esc(COPY.demoBanner)}可以随便点，不会写入你的档案，也不会调用模型。</div>` : ''}
     <div class="page-head">
-      <div><h1>简历</h1><div class="sub">每份简历都是一个版本，绑定到某个岗位和某次匹配；你确认后保存，改了可以“另存为新版本”。MVP 只导出 Markdown。</div></div>
+      <div><h1>简历</h1><div class="sub">每份简历都是一个独立版本：可以对着某个岗位和匹配结论生成，也可以生成通用稿。改完点「另存为新版本」保留修改；目前支持导出 Markdown（.md）文件。</div></div>
       <div class="actions">
         <a class="btn btn-ghost" href="#/jobs">从岗位详情生成针对性简历</a>
         ${readOnly ? '' : `<button class="btn" id="rs-general" type="button"><span class="spinner"></span><span class="btn-label">生成通用简历草稿</span></button>`}
@@ -50,7 +51,7 @@ export async function render(params, App) {
         </div>
       </div>`;
     }).join('') : `<div class="card flat">${emptyState('还没有保存过简历版本', readOnly ? '' : '两种方式：① 打开一个已匹配的岗位，点「生成针对性简历草稿」；② 点右上角“生成通用简历草稿”。草稿会让你检查、修改后再保存。', '<a class="btn btn-sm" href="#/jobs">去岗位</a>')}</div>`}
-    <p class="small muted">边界说明：没有 Word / PDF 排版导出；不做虚构的“通过率 95%”承诺——简历内容只来自你已确认的经历与能力。</p>`;
+    <p class="small muted">小提示：简历内容只取自你已确认的经历与能力。想投 Word 或 PDF 版本时，把导出的 .md 文件里的内容复制到你常用的排版工具里再导出即可。</p>`;
 
     return {
       title: '简历',
@@ -115,16 +116,16 @@ export async function render(params, App) {
       <button class="btn btn-ghost" id="rs-export" type="button">导出 Markdown</button>
     </div>
   </div>
-  ${draft && draft.jobId ? `<div class="banner banner-info">这份草稿对应岗位：<a href="#/jobs/${encodeURIComponent(draft.jobId)}">打开岗位与匹配</a>。简历内容只能来自你的已确认经历与能力；“说明”一节会诚实写出缺口。</div>` : ''}
+  ${draft && draft.jobId ? `<div class="banner banner-info">这份草稿对应岗位：<a href="#/jobs/${encodeURIComponent(draft.jobId)}">打开岗位与匹配</a>。草稿只使用你已确认的经历与能力，末尾「说明」一节会列出目前的缺口，保存前请逐条核对。</div>` : ''}
   <div class="grid-2">
     <div class="card">
       <h2>Markdown 源稿</h2>
-      <p class="hint">左边改，右边实时预览。删改时注意：不要新增你没做过的职责或数字。</p>
+      <p class="hint">左边改，右边实时预览。删改时注意：只写你真正做过的内容，不要新增没做过的职责或数字。</p>
       <textarea id="rs-md" class="markdown-edit" spellcheck="false" ${readOnly ? 'readonly' : ''}>${esc(md)}</textarea>
     </div>
     <div class="card">
       <h2>预览</h2>
-      <p class="hint">预览只做排版，不代表任何招聘系统会怎么读。</p>
+      <p class="hint">右侧实时显示排版效果；改了左边，右边会跟着更新。</p>
       <div class="md-preview" id="rs-preview">${renderMarkdown(md)}</div>
     </div>
   </div>`;

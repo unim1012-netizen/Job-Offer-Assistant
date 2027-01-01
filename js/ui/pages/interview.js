@@ -3,7 +3,7 @@ import { esc, toast, setBusy } from '../dom.js';
 import { friendlyError } from '../../llm/errors.js';
 import { w6PrepInterview, w7SummarizeReview, applyReviewSuggestion, ignoreReviewSuggestion } from '../../core/workflows.js';
 import { emptyState } from '../components.js';
-import { APPLICATION_STATUS } from '../../shared/constants.js';
+import { APPLICATION_STATUS, COPY } from '../../shared/constants.js';
 import { fmtDate, fmtDateTime } from '../../shared/util.js';
 
 const TYPE_LABEL = { new_gap: '新缺口 → 加入待补清单', update_preference: '偏好调整 → 改档案偏好', note: '经验教训 → 写入档案备注' };
@@ -19,9 +19,9 @@ export async function render(params, App) {
   if (!id) {
     const recs = await repo.listInterviews();
     const html = `
-    ${readOnly ? '<div class="banner banner-demo"><b>示例模式：</b>你正在看虚构示例，不是你自己的档案。</div>' : ''}
+    ${readOnly ? `<div class="banner banner-demo"><b>示例模式：</b>${esc(COPY.demoBanner)}可以随便点，不会写入你的档案，也不会调用模型。</div>` : ''}
     <div class="page-head">
-      <div><h1>面试</h1><div class="sub">面试前：基于岗位 + 匹配结论生成一份准备包（考什么、可能被追问什么、怎么用你的经历答）；面试后：写下复盘，我总结出可以<b>回写进长期记忆</b>的建议，你一条条点“采纳”才会写入。</div></div>
+      <div><h1>面试</h1><div class="sub">面试前：针对某个岗位生成一份准备包，写清最可能考察的重点、可能被追问的点，以及怎么用你的经历回答。面试后：把复盘写下来，会总结成几条可以<b>回写进长期记忆</b>的建议，你逐条点「采纳并写入档案」才会生效。</div></div>
       <div class="actions"><a class="btn btn-ghost" href="#/applications">去投递计划生成准备包</a></div>
     </div>
     ${recs.length ? recs.map((r) => {
@@ -58,7 +58,7 @@ export async function render(params, App) {
   const pending = sug.filter((s) => s.status === 'pending').length;
 
   const html = `
-  ${readOnly ? '<div class="banner banner-demo"><b>示例模式：</b>你正在看虚构示例，不是你自己的档案；这里的复盘与建议都是虚构示例，不能回写。</div>' : ''}
+  ${readOnly ? `<div class="banner banner-demo"><b>示例模式：</b>${esc(COPY.demoBanner)}这里的复盘与建议都是虚构示例，不能回写。</div>` : ''}
   <div class="page-head">
     <div><div class="small"><a href="#/interview">← 面试</a></div><h1 style="margin-top:4px">${esc(rec.company || '')} · ${esc(rec.jobTitle || '岗位')}</h1>
       <div class="sub">${job ? `<a href="#/jobs/${encodeURIComponent(rec.jobId)}">打开岗位与匹配</a> · ` : ''}生成于 ${esc(fmtDateTime(rec.createdAt))}${rec.updatedAt ? ` · 更新于 ${esc(fmtDateTime(rec.updatedAt))}` : ''}</div></div>
@@ -76,7 +76,7 @@ export async function render(params, App) {
       <div class="divider"></div>
       <h3>面试前准备清单</h3>
       ${(plan.checklist || []).length ? `<ul style="margin:6px 0 0;padding-left:18px">${plan.checklist.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '<div class="small muted">无</div>'}
-      ${(plan.facts || []).length ? `<div class="divider"></div><h3>来自 JD 的事实（未编造公司信息）</h3><ul class="small muted" style="margin:6px 0 0;padding-left:18px">${plan.facts.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${(plan.facts || []).length ? `<div class="divider"></div><h3>来自 JD 的事实</h3><ul class="small muted" style="margin:6px 0 0;padding-left:18px">${plan.facts.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     </div>
     <div class="card">
       <h2>最可能被问的问题（${(plan.questions || []).length}）</h2>
@@ -90,7 +90,7 @@ export async function render(params, App) {
 
   <div class="section-title">面试复盘 ${rec.summary ? '（已总结）' : ''}</div>
   <div class="card">
-    ${readOnly ? '' : `<p class="hint">面试完趁热写下来：被问了什么、哪里答得好、哪里被问住、面试官反复关注什么。写完点“保存复盘并请模型总结”，我只会基于你写的内容提建议。</p>`}
+    ${readOnly ? '' : `<p class="hint">面试完趁热写下来：被问了什么、哪里答得好、哪里被问住、面试官反复关注什么。写完点「保存复盘并请模型总结」，总结和建议只依据你写下的内容。</p>`}
     <div class="form-grid">
       <div class="field span-2"><label>被问了什么（尽量写原话）</label><textarea id="iv-q" rows="3" ${readOnly ? 'disabled' : ''}>${esc(rv.questions || '')}</textarea></div>
       <div class="field"><label>哪里答得好</label><textarea id="iv-good" rows="3" ${readOnly ? 'disabled' : ''}>${esc(rv.answeredWell || '')}</textarea></div>
@@ -98,7 +98,7 @@ export async function render(params, App) {
       <div class="field"><label>面试官反复关注什么</label><input type="text" id="iv-focus" value="${esc(rv.interviewerFocus || '')}" ${readOnly ? 'disabled' : ''}></div>
       <div class="field"><label>这场面试目前的结果</label><select id="iv-result" ${readOnly ? 'disabled' : ''}><option value="">（暂不填）</option>${APPLICATION_STATUS.map((s) => `<option ${s === rv.result ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
     </div>
-    ${readOnly ? '' : `<div class="row" style="margin-top:12px"><button class="btn" id="iv-summarize" type="button"><span class="spinner"></span><span class="btn-label">保存复盘并请模型总结</span></button><span class="small muted">这一步会把复盘内容发给你配置的模型服务商（用你的 Key）。</span></div>`}
+    ${readOnly ? '' : `<div class="row" style="margin-top:12px"><button class="btn" id="iv-summarize" type="button"><span class="spinner"></span><span class="btn-label">保存复盘并请模型总结</span></button><span class="small muted">点这个按钮时，上面的复盘内容会发给你配置的模型服务商（用你的 Key）。</span></div>`}
   </div>
 
   ${rec.summary ? `<div class="card" style="border-left:5px solid var(--accent)">
@@ -108,7 +108,7 @@ export async function render(params, App) {
 
   ${sug.length ? `<div class="section-title">可以回写进长期记忆的建议（待你定：${pending}）</div>
   <div class="card">
-    <p class="hint">我不会自动改你的档案。每条点“采纳”才会写入；写入前后会标出改了哪里。</p>
+    <p class="hint">建议不会自动写入档案：逐条点「采纳并写入档案」才会生效，改动前后会标出改了哪里；不需要的点「忽略」即可。</p>
     ${sug.map((s) => {
       const cur = s.type === 'update_preference' && s.key ? profile.preferences?.[s.key] : undefined;
       return `<div class="draft" style="margin-bottom:10px">
@@ -124,7 +124,7 @@ export async function render(params, App) {
     }).join('')}
   </div>` : ''}
 
-  <p class="small muted">说明：这里不做“模拟面试数字人”，也不预测面试通过率；准备包只是把 JD、匹配结论和你的经历放在一页上。</p>`;
+  <p class="small muted">准备包怎么用：面试前把「最可能考察的重点」和问题清单过一遍，用「怎么用你的经历答」准备自己的话术；面完回到本页填写复盘，把被问住的点变成下一轮的准备。</p>`;
 
   return {
     title: '面试详情',

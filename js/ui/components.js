@@ -11,7 +11,7 @@ export function verdictBadge(v, big = false) {
 }
 
 export function demoBanner() {
-  return `<div class="banner banner-demo"><b>示例模式：</b>${esc(COPY.demoBanner)} 这里的所有按钮都不会写入你的真实档案，也不会调用模型。</div>`;
+  return `<div class="banner banner-demo"><b>示例模式：</b>${esc(COPY.demoBanner)}可以随便点，不会写入你的真实档案，也不会调用模型。</div>`;
 }
 
 export function coverageBar(stats) {
@@ -37,7 +37,7 @@ export function verdictBlock(match, { showRules = true } = {}) {
   const reasons = match?.verdict?.reasons || [];
   const stats = match?.verdict?.stats || {};
   const engineNote = match?.engine === 'rules-keyword'
-    ? '<div class="banner banner-warn" style="margin:10px 0 0">这是<b>无模型时的规则初筛</b>：只检查了 JD 原文与能力名的字面重合，不能当作匹配结论。配置 Key 后请用「重新匹配」得到四态判断。</div>'
+    ? '<div class="banner banner-warn" style="margin:10px 0 0">这是<b>规则初筛</b>：没有用模型，只比对了 JD 原文与能力名称的字面重合，结果只供参考。在「设置与数据」填好模型 Key 后，点「用模型重新匹配」可以逐条判断四态并给出理由。</div>'
     : '';
   const override = match?.overridden && match?.originalVerdict
     ? `<div class="small muted" style="margin-top:8px">你改判过其中条目；改判前的结论是「${esc(VERDICT_LABEL[match.originalVerdict.verdict] || '')}」。</div>` : '';
@@ -51,17 +51,17 @@ export function verdictBlock(match, { showRules = true } = {}) {
     ${override}
     ${engineNote}
     ${showRules ? `<details class="fold" style="margin-top:12px"><summary>这个建议是怎么算出来的？</summary><div class="fold-body">
-      <p>用<b>规则引擎</b>（不是模型）判定，规则固定、可复核：</p>
+      <p>用<b>固定规则</b>判定（不调用模型），每次结果一致、可以复核：</p>
       <ul style="margin:4px 0;padding-left:18px;font-size:13px">
-        <li>目标里的“工作类型”和岗位不符（例如只要实习、岗位是社招）→ 不建议投</li>
+        <li>目标里的「工作类型」和岗位不符（例如只要实习、岗位是社招）→ 不建议投</li>
         <li>任何<b>硬性要求是缺口</b> → 不建议投</li>
         <li>任何<b>核心要求是缺口</b> → 不建议投</li>
         <li>还有 2 条及以上硬性要求是「还不知道」→ 暂缓</li>
         <li>所有要求都「还不知道」→ 暂缓</li>
         <li>在已经能判断的要求（满足 + 部分满足 + 缺口）里，满足 + 部分满足 &lt; 60% → 不建议投；≥ 60% → 建议投</li>
-        <li>「还不知道」的原因只能是：档案未提供 / JD 未写明 / 证据不足；没有有效证据的“满足”会被强制降级为「还不知道」</li>
+        <li>「还不知道」的原因只能是：档案未提供 / JD 未写明 / 证据不足；没有有效证据的「满足」会被强制降级为「还不知道」</li>
       </ul>
-      <p class="muted">模型只负责把 JD 拆成要求并给理由；结论和分数由上面的规则算出。模型自己写的“建议投/不投”不会出现在这里。</p>
+      <p class="muted">模型负责把 JD 拆成一条条要求、判断每条的对照结果并写明理由；最终的建议和覆盖比例由上面的规则算出。</p>
     </div></details>` : ''}
   </div>`;
 }
@@ -91,11 +91,11 @@ export function requirementCard(item, idx, { capMap = {}, expById = {}, canOverr
     <div class="req-reason">${esc(item.reason || '')}</div>
     ${unknown}
     ${ev.length ? `<div class="req-meta">${caps}</div>${quotes}` : ''}
-    ${canOverride && !item.manual ? `<div class="req-edit"><label>不对？你来改判：</label>
+    ${canOverride && !item.manual ? `<div class="req-edit"><label>觉得判得不对？在这里改判：</label>
       <select data-override="${idx}">
         ${Object.entries(STATUS_LABEL).map(([k, v]) => `<option value="${k}" ${k === item.status ? 'selected' : ''}>${esc(v)}</option>`).join('')}
       </select>
-      <span class="small">选「还不知道」时原因记为“证据不足”</span>
+      <span class="small">改成「还不知道」时，原因记为「证据不足」；改完建议会立刻重算</span>
     </div>` : ''}
   </div>`;
 }
@@ -126,7 +126,7 @@ export function jobSourceBadge(job) {
 export function jobSourceNote(job) {
   if (!job) return '';
   if (job.source === 'snapshot_boss_2026-12-18') return `快照 ${esc(job.capturedAt || '')}`;
-  if (job.source === 'demo_fictional') return '虚构示例（不对应真实岗位）';
+  if (job.source === 'demo_fictional') return '虚构示例';
   return `你粘贴于 ${esc((job.capturedAt || '').slice(0, 10))}`;
 }
 
@@ -172,7 +172,7 @@ export function capabilityRow(cap, { pending = false } = {}) {
       ${pending ? '<span class="badge badge-partial">待你确认</span>' : '<span class="badge badge-satisfied">已确认</span>'}
     </div>
     ${cap.reason ? `<div class="req-reason">${esc(cap.reason)}</div>` : ''}
-    ${exps.length ? `<div class="req-meta"><span class="small muted">证据：</span>${exps.map((q) => `<span class="tag">${esc(q)}</span>`).join('')}</div>` : '<div class="req-meta small muted">自述能力：没有经历原文引用，投递匹配时会标注来源</div>'}
+    ${exps.length ? `<div class="req-meta"><span class="small muted">证据：</span>${exps.map((q) => `<span class="tag">${esc(q)}</span>`).join('')}</div>` : '<div class="req-meta small muted">自述能力：没有经历原文引用，匹配时会标注「来自自述」</div>'}
     <div class="req-edit">
       <label>能力级别</label>
       <select data-cap-level="${cap.id}">${['了解', '能上手', '熟练', '能教别人'].map((l) => `<option ${l === cap.level ? 'selected' : ''}>${l}</option>`).join('')}</select>

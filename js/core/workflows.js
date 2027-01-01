@@ -119,7 +119,7 @@ function fallbackDirections(profile, exps, caps, dismissed) {
   const dismissedSet = new Set(dismissed.map((d) => d.title));
   for (const d of pool) {
     if (dismissedSet.has(d.title)) continue;
-    out.push({ ...d, basis: [`规则生成（未用模型）：来自你档案里的关键词「${base}」与偏好`, '这是待验证的假设，不是结论'], uncertainty: '没有用模型分析，也没有核实过真实 JD 的共性；请结合岗位详情页再判断。', keywords: [d.title.replace(/^.*·/, '').replace(/实习生$/, '').trim() || '产品'] });
+    out.push({ ...d, basis: [`规则生成：来自你档案里的关键词「${base}」与偏好`, '这是待验证的假设，需要你结合岗位再确认'], uncertainty: '这是按固定规则推出来的，还没有对照过真实岗位 JD；建议打开 2–3 个相关岗位详情页核对后，再决定要不要设为目标。', keywords: [d.title.replace(/^.*·/, '').replace(/实习生$/, '').trim() || '产品'] });
     if (out.length >= 3) break;
   }
   return out;
@@ -245,11 +245,11 @@ export async function ruleBasedMatch(ctx, { jobId, force = false }) {
   // 这里把「建议投」降为「暂缓」，把决定权交回模型（配置 Key 后重新匹配）或用户（逐条改判）。
   const computed = computeVerdict({ items }, target, job);
   const verdict = computed.verdict === VERDICT.APPLY
-    ? { ...computed, verdict: VERDICT.HOLD, reasons: [{ code: 'RULE_NO_APPLY', text: '规则初筛只做了字面重合，还不能直接给出「建议投」——配置模型后重新匹配，或逐条改判确认' }, ...computed.reasons] }
+    ? { ...computed, verdict: VERDICT.HOLD, reasons: [{ code: 'RULE_NO_APPLY', text: '规则初筛只比对了字面重合，还不足以给出「建议投」——配置模型 Key 后点「重新匹配」，或逐条改判后再看结论' }, ...computed.reasons] }
     : computed;
   const match = {
     id: existing?.id || nid('mat'), jobId, engine: 'rules-keyword', model: null,
-    items, summary: '无模型时的规则初筛：只检查 JD 原文与你能力名的字面重合，不构成匹配结论。',
+    items, summary: '规则初筛：没有用模型，只比对了 JD 原文与能力名称的字面重合，结果只供参考。',
     verdict, originalVerdict: null, overridden: false, createdAt: ctx.now(), updatedAt: ctx.now(),
   };
   if (!match.items.length) throw new AppError('E_INVALID_STATE', '这份 JD 太短，拆不出可初筛的要求；请粘贴更完整的 JD。');

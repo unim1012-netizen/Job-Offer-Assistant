@@ -3,6 +3,7 @@ import { esc, toast, openModal, setBusy } from '../dom.js';
 import { friendlyError } from '../../llm/errors.js';
 import { w3ProposeDirections, setDirectionStatus, saveTarget } from '../../core/workflows.js';
 import { WORK_TYPES, VERDICT_RULES } from '../../shared/constants.js';
+import { COPY } from '../../shared/constants.js';
 import { emptyState } from '../components.js';
 
 function splitList(s) { return String(s || '').split(/[,，、;；]/).map((x) => x.trim()).filter(Boolean).slice(0, 10); }
@@ -74,13 +75,13 @@ export async function render(_params, App) {
 
   const t = target;
   const html = `
-  ${readOnly ? '<div class="banner banner-demo"><b>示例模式：</b>你正在看虚构示例，不是你自己的档案。</div>' : ''}
+  ${readOnly ? `<div class="banner banner-demo"><b>示例模式：</b>${esc(COPY.demoBanner)}可以随便点，不会写入你的档案，也不会调用模型。</div>` : ''}
   <div class="page-head">
-    <div><h1>方向与目标</h1><div class="sub">我不替你决定方向，只给最多 3 个带依据和不确定性的假设；<b>立不立目标，由你点</b>。目标用来筛岗位和判断“值不值得投”。</div></div>
+    <div><h1>方向与目标</h1><div class="sub">这里最多放 3 个方向假设，每个都写明依据、还不确定的地方和下一步怎么验证。要不要立成目标由你点；有了目标，岗位页才好按你的标准判断「值不值得投」。</div></div>
     <div class="actions">${readOnly ? '' : `<button class="btn" id="dir-gen" type="button"><span class="spinner"></span><span class="btn-label">生成 3 个方向假设</span></button><button class="btn btn-ghost" id="dir-gen-rule" type="button" title="不调用模型，用固定规则给方向">不用模型，规则生成</button><button class="btn btn-ghost" id="dir-manual" type="button">我想好了，直接设目标</button>`}</div>
   </div>
 
-  ${!ready && !readOnly ? `<div class="card flat">${emptyState('先让我认识你，再谈方向', '至少有一段经历或一条已确认能力，方向假设才有依据。', '<a class="btn btn-sm" href="#/profile">去我的档案</a>')}</div>` : ''}
+  ${!ready && !readOnly ? `<div class="card flat">${emptyState('先让建档 Agent 认识你，再来定方向', '至少有一段经历或一条已确认能力，方向假设才有依据。', '<a class="btn btn-sm" href="#/profile">去我的档案</a>')}</div>` : ''}
 
   <div class="card" style="${t ? 'border-left:5px solid var(--accent)' : ''}">
     <div class="row between"><h2 style="margin:0">当前目标</h2>${t ? '<span class="badge badge-satisfied">已设定</span>' : '<span class="badge badge-unknown">还没设</span>'}</div>
@@ -100,11 +101,12 @@ export async function render(_params, App) {
   ${ordered.length ? `<div class="grid-3">${ordered.map(dirCard).join('')}</div>` : emptyState('还没有方向假设', readOnly ? '' : '点右上角“生成 3 个方向假设”（需要模型 Key）；没有 Key 也可以先用“规则生成”看看固定规则会怎么给。')}
 
   <div class="card flat" style="margin-top:16px">
-    <h3>关于方向假设，它不会做什么</h3>
+    <h3>怎么用方向假设</h3>
     <ul class="small muted" style="margin:6px 0 0;padding-left:18px">
-      <li>不会替你决定方向，也不会说“你只能做这个”；最多给 3 个，每个都带“还不确定”和“怎么验证”。</li>
-      <li>你点“不考虑”的方向，下次生成时不会再出现。</li>
-      <li>${esc(`三档建议的规则：硬性/核心要求有缺口 → 不建议；硬性要求「还不知道」超过 ${VERDICT_RULES.UNKNOWN_HARD_MAX} 条 → 暂缓；在已能判断的要求里“满足 + 部分满足” ≥ ${Math.round(VERDICT_RULES.SAT_PART_MIN * 100)}% → 建议投；目标里的“工作类型”不符 → 不建议。`)}</li>
+      <li>先看每个假设的「为什么可能适合」和「还不确定」，再按「怎么验证」去做一次核对（比如打开 2 个相关岗位的 JD 对照一下），确定想做就点「想了解，用它设为目标」。</li>
+      <li>点「不考虑」的方向，下次生成时不会再出现；改主意了点「重新考虑」就能恢复。</li>
+      <li>目标只会保留最近设的 1 个：设新目标会替换上一个。目标里的关键词、城市、工作类型、日薪下限等会同步写进「我的档案 → 偏好与约束」，岗位页用它们来预筛和判断。</li>
+      <li>${esc(`三档建议的规则（判断岗位时用）：硬性/核心要求有缺口 → 不建议；硬性要求「还不知道」超过 ${VERDICT_RULES.UNKNOWN_HARD_MAX} 条 → 暂缓；在已能判断的要求里「满足 + 部分满足」 ≥ ${Math.round(VERDICT_RULES.SAT_PART_MIN * 100)}% → 建议投；目标里的工作类型不符 → 不建议。`)}</li>
     </ul>
   </div>`;
 

@@ -2,7 +2,7 @@
 import { esc, toast, confirmDialog, setBusy, promptDialog } from '../dom.js';
 import { friendlyError } from '../../llm/errors.js';
 import { changeApplicationStatus, removeApplication, w6PrepInterview } from '../../core/workflows.js';
-import { APPLICATION_STATUS, KANBAN_COLUMNS } from '../../shared/constants.js';
+import { APPLICATION_STATUS, KANBAN_COLUMNS, COPY } from '../../shared/constants.js';
 import { emptyState } from '../components.js';
 import { fmtDateTime, fmtDate } from '../../shared/util.js';
 
@@ -15,9 +15,9 @@ export async function render(_params, App) {
   const active = apps.filter((a) => ['已投递', '面试中', '面试后'].includes(a.status));
 
   const html = `
-  ${readOnly ? '<div class="banner banner-demo"><b>示例模式：</b>你正在看虚构示例，不是你自己的档案。</div>' : ''}
+  ${readOnly ? `<div class="banner banner-demo"><b>示例模式：</b>${esc(COPY.demoBanner)}可以随便点，不会写入你的档案，也不会调用模型。</div>` : ''}
   <div class="page-head">
-    <div><h1>投递计划</h1><div class="sub">投递这个动作永远由你自己完成（我们不代投、不卖岗位）；这里只记录“打算投 → 已投 → 面试 → 结果”。状态变了记得回来点一下，面试与复盘都挂在这里。</div></div>
+    <div><h1>投递计划</h1><div class="sub">这里帮你记下每一次投递的进度：打算投 → 已投 → 面试 → 结果。投递需要你自己去招聘平台完成；投完或状态有变化时回来改一下状态，对应的简历版本和面试复盘都会挂在这一条下面。</div></div>
     <div class="actions"><a class="btn btn-ghost" href="#/jobs">从岗位里加进来</a></div>
   </div>
 
@@ -28,7 +28,7 @@ export async function render(_params, App) {
       ${KANBAN_COLUMNS.map((col) => {
         const items = apps.filter((a) => a.status === col);
         return `<div class="col"><h4><span>${esc(col)}</span><span>${items.length}</span></h4>
-          ${items.length ? items.map((a) => `<div class="k-card"><b><a href="#/jobs/${encodeURIComponent(a.jobId)}" style="color:inherit">${esc(a.jobTitle || '未命名岗位')}</a></b><span class="muted">${esc(a.company || '')}</span>${a.salaryDesc ? `<div class="small" style="color:#b45309">${esc(a.salaryDesc)}</div>` : ''}</div>`).join('') : '<div class="small muted" style="padding:4px 2px">—</div>'}
+          ${items.length ? items.map((a) => `<div class="k-card"><b><a href="#/jobs/${encodeURIComponent(a.jobId)}" style="color:inherit">${esc(a.jobTitle || '未命名岗位')}</a></b><span class="muted">${esc(a.company || '')}</span>${a.salaryDesc ? `<div class="small" style="color:var(--warn)">${esc(a.salaryDesc)}</div>` : ''}</div>`).join('') : '<div class="small muted" style="padding:4px 2px">—</div>'}
         </div>`;
       }).join('')}
     </div>

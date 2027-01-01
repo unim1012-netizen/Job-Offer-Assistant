@@ -47,16 +47,16 @@ export const SNAPSHOT_DATE = '2026-12-18';
 export const SNAPSHOT_LABEL = '快照 2026-12-18 · 来源：BOSS 直聘公开岗位信息（本地快照）';
 export const SNAPSHOT_SOURCE = 'snapshot_boss_2026-12-18';
 
-// 定稿文案（PRD §7）
+// 界面固定文案（用户使用说明口吻）
 export const COPY = {
-  privacyHome: '你的档案只存在这台浏览器。我们不收集、不存储、不经过任何平台服务器。',
-  modelCall: '点击生成时，相关片段会发给你自己配置的模型服务商（用你的 Key）。',
-  demoBanner: '你正在看虚构示例，不是你自己的档案。',
+  privacyHome: '你的档案只存在这台浏览器：不用注册账号，数据不会上传到任何平台服务器。',
+  modelCall: '点击「生成」「匹配」等按钮时，本次任务需要的片段会发给你自己配置的模型服务商（用你的 Key）。',
+  demoBanner: '你正在看一份虚构示例，不是你自己的档案。',
   snapshotSource: SNAPSHOT_LABEL,
-  emptyProfile: '你的档案还是空的。先花 5 分钟，让我认识你。',
-  snapshotPaste: '快照覆盖有限，不包含全部在招岗位；你可以把看到的 JD 粘贴进来。',
+  emptyProfile: '你的档案还是空的。先花 5 分钟，让建档 Agent 认识你。',
+  snapshotPaste: '快照是 2026-12-18 的静态岗位数据，不包含所有在招岗位；看到感兴趣的岗位，点「粘贴一个 JD」加进来即可。',
   noEvidence: '还不知道 · 因为：证据不足',
-  emptyJobs: '还没有岗位。先用快照看看方向，或者粘贴一个你看到的 JD。',
+  emptyJobs: '还没有岗位。先用快照看看方向，或者点「粘贴一个 JD」把看到的岗位加进来。',
 };
 
 // 索引库（与数据结构 §2 对齐）

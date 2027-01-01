@@ -1,4 +1,4 @@
-// 设置与数据：模型（用户自带 Key）、模式切换、导出 / 导入 / 清空、隐私与边界
+// 设置与数据：模型（用户自带 Key）、模式切换、导出 / 导入 / 清空、数据使用说明
 import { esc, toast, confirmDialog, setBusy, download } from '../dom.js';
 import { friendlyError } from '../../llm/errors.js';
 import { importAll, clearAllData, exportAll } from '../../core/workflows.js';
@@ -17,12 +17,12 @@ export async function render(_params, App) {
   const dataset = App.snapshotMeta?.count || snapCount;
 
   const html = `
-  <div class="page-head"><div><h1>设置与数据</h1><div class="sub">模型用你自己的 Key；数据存在这台浏览器。这里也是“我到底存了你什么、什么东西会离开这台电脑”的说明页。</div></div></div>
+  <div class="page-head"><div><h1>设置与数据</h1><div class="sub">在这里配置模型 Key、切换使用模式、导出或清空数据；页面最下方可以查到这份档案都存了哪些内容、什么时候会联网发请求。</div></div></div>
 
   <div class="card">
     <h2>模型（OpenAI 兼容） ${hasKey ? '<span class="badge badge-satisfied">已填写 Key</span>' : '<span class="badge badge-unknown">未配置</span>'}</h2>
-    <p class="hint">${esc(COPY.modelCall)} Key 只保存在这台浏览器的本地数据库里，不会写进导出包，也不会发到除你填写的 Base URL 之外的任何地方。</p>
-    ${demo ? '<div class="banner banner-demo">当前是示例模式：不读取也不使用这里的模型设置；切回「我的档案」后才会生效。</div>' : ''}
+    <p class="hint">${esc(COPY.modelCall)} Key 只保存在这台浏览器的本地数据库里，不会写进导出包，也只会发送到你填写的这个 Base URL。填写后先点「测试连接」，通过了再使用其它功能。</p>
+    ${demo ? '<div class="banner banner-demo">当前是示例模式：这里的模型设置暂不生效；切回「我的档案」后即可使用。</div>' : ''}
     <div class="form-grid">
       <div class="field"><label>Base URL</label><input type="text" id="st-base" value="${esc(demo ? '' : m.baseUrl || '')}" placeholder="https://api.openai.com/v1" autocomplete="off" ${demo ? 'disabled' : ''}></div>
       <div class="field"><label>模型名</label><input type="text" id="st-model" value="${esc(demo ? '' : m.model || '')}" placeholder="例如 gpt-4o-mini / deepseek-chat" autocomplete="off" ${demo ? 'disabled' : ''}></div>
@@ -38,7 +38,7 @@ export async function render(_params, App) {
 
   <div class="card">
     <h2>使用模式</h2>
-    <p class="hint">示例模式用一份<b>虚构数据</b>（林小满 + 3 个虚构岗位）演示完整链路，<b>只读、不调用模型、不改你的档案</b>。</p>
+    <p class="hint">示例模式是一份<b>虚构数据</b>（林小满 + 3 个虚构岗位），可以自由点击查看完整流程；在示例模式下不能编辑，也不会调用模型、不会改动你的档案。想用自己的档案时，点下面的按钮切回来。</p>
     <div class="row">
       ${demo ? '<button class="btn" id="st-exit-demo" type="button">退出示例，回到我的档案</button>' : '<button class="btn btn-ghost" id="st-enter-demo" type="button">进入示例模式（看虚构示例）</button>'}
       <span class="small muted">当前：${demo ? '示例模式' : '个人模式（你自己的档案）'}</span>
@@ -47,7 +47,7 @@ export async function render(_params, App) {
 
   <div class="card">
     <h2>数据：导出 / 导入 / 清空</h2>
-    <p class="hint">本地存储可能被浏览器清理（清缓存、无痕结束、Safari 的 7 天限制等）。<b>请定期导出备份</b>；换电脑或换浏览器时用导入恢复。</p>
+    <p class="hint">浏览器清理缓存、使用无痕窗口或 Safari 的站点数据保留期到期，都可能让本地数据失效。建议<b>定期点「导出 JSON 备份」</b>存一份；换电脑或换浏览器时，用「导入 JSON 备份」恢复。</p>
     <div class="table-wrap"><table class="table">
       <thead><tr><th>存在这台浏览器的内容</th><th>数量</th></tr></thead>
       <tbody>
@@ -70,25 +70,24 @@ export async function render(_params, App) {
       <input type="file" id="st-import-file" accept=".json,application/json" hidden>
       <button class="btn btn-danger" id="st-clear" type="button" ${demo ? 'disabled' : ''}>清空我的数据</button>
     </div>
-    <p class="small muted" style="margin-top:10px">导出包：${esc(EXPORT_JSON_NAME)} 的格式（kind=joa_export，schemaVersion 1.0），<b>不含 API Key</b>，不含快照岗位。导入是“替换”：导入包里的经历/能力/方向/目标/匹配/简历/投递/面试会替换当前同名的全部记录；模型设置与你粘贴的岗位会保留合并。</p>
+    <p class="small muted" style="margin-top:10px">导出的 JSON 备份文件名为 ${esc(EXPORT_JSON_NAME)}，<b>不含 API Key</b>，也不含岗位快照。导入是「替换」：备份里的经历、能力、方向、目标、匹配、简历、投递、面试会替换当前档案里的同名记录；模型设置和你自己粘贴的岗位会保留。</p>
   </div>
 
   <div class="card">
-    <h2>隐私与边界（请读完再决定信多少）</h2>
+    <h2>数据与联网说明</h2>
     <ul style="margin:6px 0 0;padding-left:18px;font-size:13.5px">
-      <li><b>存在哪里：</b>所有档案数据存在这台浏览器的 IndexedDB（库名 joa_db）；没有账号、没有云同步、没有服务器接收你的档案。API Key 也只存在本地。</li>
-      <li><b>唯一的对外发送：</b>点“生成 / 匹配 / 推断 / 总结”这类按钮时，<b>本次任务需要的片段</b>（例如经历要点、目标偏好、JD 文本、复盘文字）会发给你自己配置的模型服务商（用你的 Key）。第一次向某个地址发送前会弹窗确认，你可以取消。</li>
-      <li><b>不说“永不出本机”：</b>一旦用模型，片段确实会离开这台电脑、到达你选的模型服务商；不配 Key 时应用不会发出任何模型请求。</li>
-      <li><b>本地存储会丢：</b>清除浏览器数据、换浏览器/电脑、隐私模式、Safari 的站点数据清理都会让档案消失。请用上面的“导出备份”。</li>
-      <li><b>你的权利靠功能实现：</b>看（各页面 + 首页变化记录）· 导出（JSON / Markdown）· 导入（换设备恢复）· 删除（清空我的数据）· 撤回（能力卡点“不是我的”即删除；模型服务商那边请按其政策处理）。</li>
-      <li><b>岗位快照：</b>${esc(SNAPSHOT_LABEL)}，由本地采集脚本产出并脱敏（移除招聘者姓名与联系方式、链接追踪参数），仅用于演示与学习，不代表平台授权或全部在招岗位。</li>
-      <li><b>不做的事：</b>不自动投递、不卖岗位、不做 Offer 比较与薪资预测、不做通过率承诺、不收集使用统计（本机统计只给你自己看）。</li>
+      <li><b>数据存在哪里：</b>你的档案（基本信息、偏好、经历、能力、方向、目标、匹配、简历、投递、面试和变化记录）都保存在这台浏览器的本地数据库 IndexedDB（库名 joa_db）里。不用注册账号，也没有云同步；API Key 也只保存在这里。</li>
+      <li><b>什么时候会联网：</b>只有你点「生成 / 匹配 / 推断 / 总结」这类按钮时，<b>本次任务需要的片段</b>（例如经历要点、目标偏好、JD 文本、复盘文字）才会发给你在「模型」里配置的服务商（用你的 Key）。第一次向某个地址发送前会弹出确认框，你可以取消。没有填 Key 时，这些按钮不会发出请求。</li>
+      <li><b>备份与换设备：</b>浏览器清理数据、换浏览器或换电脑、使用无痕窗口、Safari 的站点数据到期，都会让档案失效。定期用上面的「导出 JSON 备份」保存；换设备后来这里点「导入 JSON 备份」即可恢复。</li>
+      <li><b>查看、导出、删除与撤回：</b>各页面都能看到存了什么，首页的「最近发生的事」记录每次改动；「导出 JSON / Markdown 备份」把档案带走；「清空我的数据」删除档案（保留模型设置和快照岗位）；在能力卡上点「不是我的 / 删除」即可撤回那条能力。已经发给模型服务商的内容，按其服务政策处理。</li>
+      <li><b>岗位快照：</b>${esc(SNAPSHOT_LABEL)}。快照在 2026-12-18 采集并脱敏（移除了招聘者姓名、联系方式与链接追踪参数），只覆盖当时的公开岗位，可能已下线或信息有更新，投递前请点岗位页右上角「原页面」核对。</li>
+      <li><b>怎么用更靠谱：</b>投递由你自己完成，本工具只帮你记录进度；「建议投 / 暂缓 / 不建议」和面试准备材料是辅助参考，最终判断请结合 JD 原文；页面上的统计都在本机计算，只给你自己看。</li>
     </ul>
   </div>
 
   <div class="card flat">
     <h2>关于</h2>
-    <p class="small muted" style="margin:0">求职助手 Job-Offer-Assistant v${esc(APP_VERSION)} · 纯静态网页（原生 HTML / CSS / ES Modules，无框架、无构建、无后端）。<br>定位：不依赖任何平台的 AI 求职 Agent——记忆归你，证据可查，结论可改。<br>快照数据集：${esc(App.snapshotMeta?.datasetId || 'snapshot_2026-12-18')} · 采集日期 ${esc(App.snapshotMeta?.capturedAt || '2026-12-18')} · ${dataset} 条。 · <a href="#/offer">Offer 比较（暂未做）</a></p>
+    <p class="small muted" style="margin:0">求职助手 Job-Offer-Assistant v${esc(APP_VERSION)}：一个在浏览器里运行的求职工作台，不用安装、不用注册，打开网页就能用。<br>快照数据集：${esc(App.snapshotMeta?.datasetId || 'snapshot_2026-12-18')} · 采集日期 ${esc(App.snapshotMeta?.capturedAt || '2026-12-18')} · ${dataset} 条。 · <a href="#/offer">Offer 比较（暂未开放）</a></p>
   </div>`;
 
   return {

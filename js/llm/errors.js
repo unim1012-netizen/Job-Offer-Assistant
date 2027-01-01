@@ -16,7 +16,7 @@ export const ERROR_COPY = {
   E_INVALID_STATE: '当前状态不允许这个操作。',
   E_NOT_FOUND_OBJ: '没有找到这条记录，可能已被删除。',
   E_BLOCKED: '操作被浏览器拦截了，请允许后重试。',
-  E_DEMO: '示例模式不调用模型。到「设置与数据」配置你自己的 Key 后可用。',
+  E_DEMO: '示例模式下不调用模型；点右上角「回到我的档案」并配置好自己的 Key 后即可使用。',
 };
 
 export class AppError extends Error {

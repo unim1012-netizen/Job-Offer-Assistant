@@ -82,9 +82,9 @@ export async function render(_params, App) {
   const evs = events.filter((e) => PROFILE_EVENTS[e.type]).slice(0, 10);
 
   const html = `
-  ${readOnly ? `<div class="banner banner-demo"><b>示例模式：</b>${esc(COPY.demoBanner)} 这里的能力、经历都是虚构示例，不能编辑。</div>` : ''}
+  ${readOnly ? `<div class="banner banner-demo"><b>示例模式：</b>${esc(COPY.demoBanner)}这里的能力、经历都是虚构示例，只能浏览，不能编辑。</div>` : ''}
   <div class="page-head">
-    <div><h1>我的档案</h1><div class="sub">这是你的长期记忆本体：存在这台浏览器里，不依赖任何平台账号。${readOnly ? '' : '让右侧的建档 Agent 陪你聊着补，或者直接在下面粘贴。'}</div></div>
+    <div><h1>我的档案</h1><div class="sub">你的长期记忆都放在这里，只保存在这台浏览器里，不用注册账号。${readOnly ? '' : '点右上角「打开建档 Agent」，像聊天一样把经历讲给它听；也可以直接在下面粘贴一段文字，或者手动新增。'}</div></div>
     <div class="actions">
       ${readOnly ? '' : '<button class="btn" id="pf-open-agent" type="button">打开建档 Agent</button>'}
       ${readOnly ? '' : '<button class="btn btn-ghost" id="pf-add-exp" type="button">＋ 手动新增经历</button>'}
@@ -115,7 +115,7 @@ export async function render(_params, App) {
 
     <div class="card">
       <h2>偏好与约束</h2>
-      <p class="hint">用来筛岗位、算“这个岗位值不值得投”。之后面试复盘也可以建议你改这里（需你确认）。</p>
+      <p class="hint">用来筛岗位和判断「这个岗位值不值得投」。面试复盘的建议经你确认后，也可以更新这里。</p>
       <div class="form-grid" id="pf-prefs">
         <div class="field"><label>期望城市（逗号分隔）</label><input type="text" name="city" value="${esc((p.city || []).join('、'))}" placeholder="上海、杭州" ${readOnly ? 'disabled' : ''}></div>
         <div class="field"><label>日薪下限（元/天）</label><input type="number" name="dailyMin" value="${p.dailyMin ?? ''}" placeholder="200" ${readOnly ? 'disabled' : ''}></div>
@@ -132,11 +132,11 @@ export async function render(_params, App) {
 
   ${readOnly ? '' : `<div class="card">
     <h2>粘贴一段文字，解析成经历草稿</h2>
-    <p class="hint">贴一段你写过的自我介绍、简历片段或项目总结（最多 8000 字）。模型只负责整理成草稿，<b>每条都要你点“确认入档”</b>才会写进档案。</p>
+    <p class="hint">贴一段你写过的自我介绍、简历片段或项目总结（最多 8000 字）。它会整理成经历草稿，<b>每条都要你点「确认入档」</b>才会写进档案。</p>
     <textarea id="pf-paste-text" rows="4" placeholder="例如：2025 年我参加了学校的创新创业项目，做校园二手交易小程序改版。我访谈了 12 位同学……" ${App.llm.configured ? '' : 'disabled'}>${esc(paste.text)}</textarea>
     <div class="row" style="margin-top:10px">
       <button class="btn" id="pf-parse" type="button" ${App.llm.configured ? '' : 'disabled'}><span class="spinner"></span><span class="btn-label">解析成经历草稿</span></button>
-      <span class="small muted">${App.llm.configured ? '解析时会把你粘贴的这段文字发给你的模型服务商（用你的 Key）。' : '需要先在「设置与数据」配置模型 Key；也可以直接点“手动新增经历”或让右侧 Agent 陪你聊。'}</span>
+      <span class="small muted">${App.llm.configured ? '点解析时，你粘贴的这段文字会发给你配置的模型服务商（用你的 Key）。' : '需要先在「设置与数据」配置模型 Key；也可以直接点「手动新增经历」或让建档 Agent 陪你聊。'}</span>
     </div>
     <div id="pf-paste-result" style="margin-top:12px">
       ${paste.drafts ? `${paste.drafts.map((d, i) => draftCardHtml(i, d)).join('')}
@@ -160,14 +160,14 @@ export async function render(_params, App) {
   <div class="section-title">能力（待确认 ${pending.length} · 已确认 ${confirmed.length}）</div>
   <div class="card">
     <div class="row between" style="margin-bottom:10px">
-      <div class="hint" style="margin:0">模型会从你的经历里推断能力；<b>只有你点“确认”的才会被匹配引用</b>。也可以手动调整级别。</div>
+      <div class="hint" style="margin:0">模型会从你的经历里推断能力，清单里的草稿<b>只有你点「确认」后才会被匹配引用</b>；级别也可以随时手动调整。</div>
       ${readOnly ? '' : `<button class="btn btn-sm btn-ghost" id="pf-infer" type="button" ${!exps.length ? 'disabled' : ''}><span class="spinner"></span><span class="btn-label">让我从经历里推断能力</span></button>`}
     </div>
     ${pending.length ? `<h3>待你确认（${pending.length}）</h3>${pending.map((c) => capabilityRow(c, { pending: true })).join('')}<div class="divider"></div>` : ''}
     ${confirmed.length ? confirmed.map((c) => capabilityRow(c, { pending: false })).join('') : emptyState('还没有已确认的能力', exps.length ? '点右上角“让我从经历里推断能力”，或在下方先补一条自述能力。' : '先录一段经历。')}
     ${readOnly ? '' : `<div class="divider"></div>
     <div class="row"><input type="text" id="pf-cap-name" placeholder="也可以直接写一条自述能力，例如：英语文献阅读" style="max-width:340px"><select id="pf-cap-level" style="max-width:120px">${CAP_LEVELS.map((l) => `<option>${l}</option>`).join('')}</select><button class="btn btn-ghost btn-sm" id="pf-cap-add" type="button">添加自述能力</button></div>
-    <div class="small muted" style="margin-top:6px">自述能力没有经历原文引用，匹配时会明确标注“来自自述”。</div>`}
+    <div class="small muted" style="margin-top:6px">自述能力没有经历原文引用，匹配时会标注「来自自述」。</div>`}
   </div>
 
   <div class="section-title">能力证据表</div>

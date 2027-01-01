@@ -50,7 +50,7 @@ export function renderTopbar() {
   const slot = document.getElementById('topbar-slot');
   if (!slot) return;
   const demo = App.isDemo();
-  const modeLabel = demo ? '虚构示例' : '仅本机 · 无账号';
+  const modeLabel = demo ? '虚构示例' : '只存在这台浏览器';
   slot.innerHTML = `<header class="topbar"><div class="topbar-inner">
     <a class="brand" href="#/home" aria-label="求职助手">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="15" fill="#4f63d2"/><path d="M18 24h28v6H18zM18 34h18v6H18z" fill="#fff"/><circle cx="45" cy="42" r="7" fill="#f4d089"/><path d="M42 42l2.2 2.2L48 40" stroke="#3b4db4" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
