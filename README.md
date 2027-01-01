@@ -129,10 +129,94 @@ python3 tools/build_snapshot.py <爬虫 results 目录> <详情 JSON 目录> dat
 - **为什么匹配里到处都是「还不知道」？** 说明档案里还没有对应的已确认能力。回到「我的档案」补充经历、确认能力，或者直接在每条要求下面改判。
 - **想换一个岗位方向？** 到「方向与目标」重新设目标即可，目标只保留最近设的 1 个，偏好会同步更新到档案。
 - **觉得页面上的数字看不懂？** 点顶栏「Agent」，在当前页面直接问它。
+- **网页版和 Skill 版是什么关系？** 同一个工具的两个入口，共用同一套规则、提示词和数据格式；数据用导出包在两边互通。平常想点页面用网页版，想在 Agent 对话里完成就用 Skill 版（见第八节）。
 
 ---
 
-## 八、目录结构
+## 八、不想开网页？把它当 Skill 用
+
+网页版和 Skill 版共用同一套工作流（建档 → 能力确认 → 方向目标 → 岗位匹配 → 简历 → 投递 → 面试准备与复盘）和同一份数据格式，只是入口不同：
+
+- **网页版**（本文前面几节）：点页面、看表格和匹配明细，适合坐下来集中整理。
+- **Skill 版**：在 Claude Code、Codex、Cursor、豆包工作等支持本地 Skill 的 Agent 里，用对话直接说“帮我从简历建档”“这两个岗位值不值得投”“按这个 JD 改一版简历”，Agent 按 `SKILL.md` 的流程调用本地命令行工具完成，写档案前会先拿给你确认。
+
+### 准备
+
+- Node.js 18 或更高（终端运行 `node -v` 检查）。
+- 和网页版一样：一个模型 Key（接口地址、模型名、Key）。不配也能用规则初筛、手动建档和投递管理。
+
+### 安装
+
+**方式 1（推荐，装完自包含）**
+
+```bash
+git clone https://github.com/unim1012-netizen/Job-Offer-Assistant.git ~/Job-Offer-Assistant
+node ~/Job-Offer-Assistant/skill/install.mjs --target ~/.claude/skills
+```
+
+把 `--target` 换成你用的 Agent 的技能目录（Claude Code 是 `~/.claude/skills`，Codex 是 `~/.codex/skills`，其他支持 `SKILL.md` 的 Agent 填它的 skills 目录）。这个脚本会把 `skill/job-offer-assistant` 连同共用的核心代码（`js/core`、`js/shared`、`js/llm`、`js/store`）和岗位快照一起复制到目标目录的 `job-offer-assistant/` 下，之后它独立运行，不再依赖仓库路径。装完重启或刷新一下 Agent。
+
+**方式 2（不复制，直接软链接）**
+
+```bash
+ln -s ~/Job-Offer-Assistant/skill/job-offer-assistant ~/.claude/skills/job-offer-assistant
+```
+
+这种方式运行时会直接读取仓库里的 `js/` 与 `data/`，仓库更新后 `git pull` 即生效。
+
+**方式 3（没有技能目录的 Agent）**
+
+把仓库里的 `skill/job-offer-assistant/SKILL.md` 交给它读，并允许它执行 `node <仓库>/skill/job-offer-assistant/scripts/joa.mjs` 即可，命令和流程都写在 SKILL.md 里。
+
+### 配置模型
+
+```bash
+node ~/.claude/skills/job-offer-assistant/scripts/joa.mjs config set --base-url https://api.deepseek.com/v1 --model deepseek-chat --api-key sk-...
+node ~/.claude/skills/job-offer-assistant/scripts/joa.mjs config test
+```
+
+也可以不写配置文件，改用环境变量 `JOA_BASE_URL`、`JOA_MODEL`、`JOA_API_KEY`（优先级更高）。配置只存在本机 `~/.job-offer-assistant/config.json`。
+
+### 在对话里怎么用
+
+直接跟 Agent 说需求就行，例如：
+
+- “我有整理好的经历文档 / 现成简历，帮我建档”（`.docx`、`.txt`、`.md` 都行）
+- “我是伦理学研一，想找 AI 产品实习，帮我生成几个方向并设成目标”
+- “在快照里搜 3 个 AI 产品实习，看看哪些值得投”
+- “按这个 JD 给我改一版简历”
+- “我投了这家，记一下进度；后天面试帮我准备”
+- “面试完了，我复盘一下……”（复盘建议会自动列出来，你同意哪条才写回档案）
+
+也可以自己在终端敲命令，常用流程如下（`joa` 代指 `node <技能目录>/scripts/joa.mjs`）：
+
+```bash
+joa status                                                                  # 看进度和下一步建议
+joa import-text 我的简历.docx --mode resume                                  # W1 上传简历/经历文档，生成草稿
+joa draft confirm 0                                                         # 确认第 1 条草稿入档
+joa capabilities infer                                                      # W2 推断能力（逐条 confirm / reject）
+joa direction propose                                                       # W3 方向假设
+joa target set --title "AI 产品实习生" --keywords "AI 产品,产品实习" --city 上海 --daily-min 250
+joa jobs search --q "AI 产品" --limit 5                                     # 快照岗位筛选
+joa match run <jobId>                                                       # W4 匹配（加 --rules 为规则初筛）
+joa resume generate --job <jobId>                                           # W5 针对性简历
+joa apply add <jobId> --status 已投递                                        # 投递计划
+joa interview prep <jobId>                                                  # W6 面试准备包
+joa interview review <interviewId> --questions-file 复盘.txt               # W7 复盘总结
+```
+
+完整的命令清单、每个步骤的注意事项和交互规则写在 [`skill/job-offer-assistant/SKILL.md`](skill/job-offer-assistant/SKILL.md)。
+
+### 数据在哪、怎么和网页版互通
+
+- Skill 版的数据默认放在 `~/.job-offer-assistant/`：`data.json` 是档案（长期记忆），`config.json` 是模型配置，`drafts.json` 是待确认草稿，`exports/` 是导出目录。用环境变量 `JOA_HOME` 可以换位置；换电脑时把这个目录拷走，或者用导出包恢复。
+- **网页版 → Skill 版**：网页版「设置与数据 → 导出」得到 `joa_export_v1.json`，运行 `joa import-json joa_export_v1.json` 即可接着用。
+- **Skill 版 → 网页版**：`joa export` 生成 `joa_export_v1.json`（和一份可读的 Markdown），在网页版「设置与数据 → 导入」恢复。两边的导出包结构相同，都不包含 API Key。
+- Skill 版和网页版走同一套校验规则：满足/部分满足必须引用档案里的已确认能力；规则初筛不直接给「建议投」；改判会保留原始结论；复盘建议经你同意才写回档案。
+
+---
+
+## 九、目录结构
 
 ```
 08_Demo源代码/
@@ -151,19 +235,24 @@ python3 tools/build_snapshot.py <爬虫 results 目录> <详情 JSON 目录> dat
 │  │  pages/    onboarding home profile direction jobs jobDetail jobImport resume applications interview settings offer
 │  └─ app.js main.js
 ├─ data/        snapshot_2026-12-18.json
-├─ tests/       rules / validators / exportImport / workflows 单测（无依赖，Node 直接跑）
+├─ skill/
+│  ├─ install.mjs              把 Skill 安装到任意 Agent 技能目录（自包含复制核心代码与快照）
+│  └─ job-offer-assistant/
+│     ├─ SKILL.md              Skill 说明（给 Agent 读的工作流、命令清单与交互规则）
+│     └─ scripts/joa.mjs       命令行入口：W1–W7、规则初筛、投递、导出导入（与网页版共用 js/ 核心）
+├─ tests/       rules / validators / exportImport / workflows / fileImport / skillCli 单测（无依赖，Node 直接跑）
 └─ tools/       build_snapshot.py  serve.py
 ```
 
 ---
 
-## 九、测试与开发
+## 十、测试与开发
 
 ```bash
 node tests/run_all.mjs
 ```
 
-覆盖：三档建议判定顺序与边界（12 组）、筛选/薪资折算/完整度、W1–W7 与快照校验器（含「无证据满足强制降级」）、导出包结构（剥 Key、排快照、事件截断）、导入校验与版本迁移、规则初筛不直接给「建议投」（`tests/workflows.test.mjs`，5 组）、上传建档（docx / txt 读取与简历模式基本信息提取，`tests/fileImport.test.mjs`）。
+覆盖：三档建议判定顺序与边界（12 组）、筛选/薪资折算/完整度、W1–W7 与快照校验器（含「无证据满足强制降级」）、导出包结构（剥 Key、排快照、事件截断）、导入校验与版本迁移、规则初筛不直接给「建议投」（`tests/workflows.test.mjs`，5 组）、上传建档（docx / txt 读取与简历模式基本信息提取，`tests/fileImport.test.mjs`）、Skill 命令行（初始化、岗位搜索、档案、能力、目标、规则初筛、投递、导出清空导入、安装脚本，`tests/skillCli.test.mjs`）。
 
 **Agent 评测（规则基线 / 真实模型可选）**：
 

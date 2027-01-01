@@ -4,7 +4,7 @@ import { emptyProfile, defaultSettings, buildExport, DATA_KEYS } from '../core/s
 import { nid, nowIso } from '../shared/util.js';
 import { AppError } from '../llm/errors.js';
 
-class BaseRepo {
+export class BaseRepo {
   constructor(backend, kind) {
     this.b = backend;
     this.kind = kind; // 'idb' | 'memory'
