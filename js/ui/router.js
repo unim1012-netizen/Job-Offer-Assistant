@@ -77,16 +77,34 @@ export function setActiveNav(navHash) {
 }
 
 let resolving = false;
+let lastPath = null;
+let rendering = false;
+
+/* 滚动位置记忆：同一页重新渲染时留在原地；刷新页面后也回到原来的位置 */
+function scrollKey(path) { return `joa_scroll:${path}`; }
+function readScroll(path) {
+  try { const v = Number(sessionStorage.getItem(scrollKey(path))); return Number.isFinite(v) && v > 0 ? v : 0; } catch { return 0; }
+}
+function writeScroll(path, y) {
+  try { sessionStorage.setItem(scrollKey(path), String(Math.max(0, Math.round(y)))); } catch { /* ignore */ }
+}
+
 export async function resolve() {
   if (resolving) return;
   resolving = true;
+  rendering = true;
   const view = document.getElementById('view');
   renderTopbar();
   const path = parseHash();
   const matched = matchRoute(path);
+  const isFirstRender = lastPath === null;
+  const samePath = path === lastPath;
+  // 同一页重绘：保留当前滚动位置；首次打开：恢复上次离开/刷新前的位置；切换到新页面：回到顶部
+  const keepY = samePath ? window.scrollY : (isFirstRender ? readScroll(path) : 0);
 
   // 首次使用：未完成引导 → 去 onboarding（示例模式除外）
   if (!App.isDemo() && !App.settings?.onboarded && path !== '/onboarding' && path !== '/offer') {
+    rendering = false;
     resolving = false;
     location.hash = '#/onboarding';
     return;
@@ -94,6 +112,9 @@ export async function resolve() {
   if (!matched) {
     view.innerHTML = `<div class="card"><h2>没有这个页面</h2><p class="muted">地址 <span class="mono">#${esc(path)}</span> 找不到对应页面。</p><p><a class="btn btn-ghost btn-sm" href="#/home">回到工作台</a></p></div>`;
     App.currentNav = null; setActiveNav(null);
+    lastPath = path;
+    window.scrollTo(0, 0);
+    rendering = false;
     resolving = false;
     return;
   }
@@ -109,16 +130,24 @@ export async function resolve() {
     App.sidebar.ctx = page.sidebarCtx || { title: page.title, data: {} };
     if (page.mount) await page.mount(view, App);
     renderSidebar();
-    window.scrollTo(0, 0);
+    lastPath = path;
+    writeScroll(path, keepY);
+    window.scrollTo(0, keepY);
+    requestAnimationFrame(() => { window.scrollTo(0, keepY); rendering = false; });
   } catch (e) {
     console.error(e);
     view.innerHTML = `<div class="card"><h2>这个页面没能打开</h2><p class="muted">${esc(friendlyError(e))}</p><p><a class="btn btn-ghost btn-sm" href="#/home">回到工作台</a></p></div>`;
+    rendering = false;
   }
   resolving = false;
 }
 
 export function startRouter() {
   renderTopbar();
+  window.addEventListener('scroll', () => {
+    if (rendering || !lastPath) return;
+    writeScroll(lastPath, window.scrollY);
+  }, { passive: true });
   window.addEventListener('hashchange', () => resolve());
   window.addEventListener('joa:rerender', () => resolve());
   resolve();
