@@ -1,6 +1,6 @@
 // 应用单例：模式（个人 / 示例）、仓库、模型客户端、弹窗与确认、侧栏上下文
 import { LlmClient, hostOf, normalizeEndpoint } from './llm/client.js';
-import { AppError, friendlyError } from './llm/errors.js';
+import { friendlyError } from './llm/errors.js';
 import { openModal, toast, esc } from './ui/dom.js';
 import { MODES, CONSENT_KEY, MODE_KEY, PENDING_RESUME_KEY, COPY } from './shared/constants.js';
 import { nowIso } from './shared/util.js';
@@ -27,31 +27,16 @@ export const App = {
   wf() { return workflows; },
 
   async boot() {
-    // 1) 载入静态快照
-    let snap;
-    try {
-      const res = await fetch('data/snapshot_2026-12-18.json', { cache: 'no-cache' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      snap = await res.json();
-    } catch (e) {
-      throw new AppError('E_STORAGE', `读取快照数据集失败（${e.message}）。请通过本地静态服务器打开页面，例如在项目目录运行 python3 -m http.server 5173。`);
-    }
-    const { validateSnapshot } = await import('./core/validators.js');
-    const valid = validateSnapshot(snap);
-    this.snapshotMeta = { datasetId: valid.datasetId, capturedAt: valid.capturedAt, count: valid.jobs.length };
-    const jobs = valid.jobs.map((j) => ({ ...j, id: j.jobId }));
-
-    // 2) 个人仓库（IndexedDB）
+    // 1) 个人仓库（IndexedDB）：岗位由按意向抓取或自己粘贴产生，不再载入静态快照
     const db = await openIdb();
     this.personal = await createIdbRepo(db);
-    this.personal.setSnapshot(jobs);
     await this.personal.ensureSettings();
-    await this.personal.ensureSnapshotJobs();
+    await this.personal.removeSnapshotJobs();
 
-    // 3) 示例仓库（内存，独立 demo_ 数据；不写 IndexedDB）
+    // 2) 示例仓库（内存，独立 demo_ 数据；不写 IndexedDB）
     this.demo = createMemoryRepo(buildDemoData());
 
-    // 4) 模式
+    // 3) 模式
     let mode = MODES.PERSONAL;
     try { if (sessionStorage.getItem(MODE_KEY) === MODES.DEMO) mode = MODES.DEMO; } catch { /* ignore */ }
     try { this.consentHost = sessionStorage.getItem(CONSENT_KEY) || ''; } catch { this.consentHost = ''; }

@@ -88,7 +88,7 @@ export async function render(_params, App) {
     </div>
     <div class="card tight">
       <h3>③ 拿真实 JD 来对照</h3>
-      <p class="hint">${App.isDemo() ? '3 个虚构示例岗位，用来演示四态匹配与简历。' : `${jobs.length} 个岗位（含 2026-12-18 快照），也可以粘贴你自己看到的 JD。`}</p>
+      <p class="hint">${App.isDemo() ? '3 个虚构示例岗位，用来演示四态匹配与简历。' : `${jobs.length} 个岗位：可以按求职意向实时抓取，也可以粘贴你自己看到的 JD。`}</p>
       <div class="row"><a class="btn btn-sm btn-ghost" href="#/jobs">浏览岗位</a><a class="btn btn-sm btn-ghost" href="#/jobs/import">粘贴 JD</a></div>
     </div>
   </div>

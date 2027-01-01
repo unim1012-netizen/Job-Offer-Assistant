@@ -30,7 +30,7 @@ export function buildExportMarkdown(bundle) {
   L.push(`# 求职助手 · 数据导出（${esc(bundle.exportedAt || '')}）`);
   L.push('');
   L.push(`- 导出包版本：${bundle.schemaVersion} · 应用版本：${bundle.appVersion}`);
-  L.push('- 说明：本文件不包含你的模型 API Key；快照岗位（静态数据）不在导出包内。');
+  L.push('- 说明：本文件不包含你的模型 API Key，包含你的档案、岗位、匹配、简历、投递和面试记录。');
   L.push('');
   L.push('## 基本信息');
   L.push(`- 姓名：${esc(p.name || '（未填）')}`);

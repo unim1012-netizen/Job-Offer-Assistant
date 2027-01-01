@@ -88,6 +88,16 @@ export class BaseRepo {
   async saveJob(job) { await this.b.put('jobs', job); return job; }
   async deleteJob(id) { return this.b.del('jobs', id); }
 
+  /** 清掉旧版静态快照写入的岗位（升级后不再展示静态岗位） */
+  async removeSnapshotJobs() {
+    const all = await this.b.getAll('jobs');
+    let removed = 0;
+    for (const j of all) {
+      if (j.source === SNAPSHOT_SOURCE) { await this.b.del('jobs', j.id); removed += 1; }
+    }
+    return removed;
+  }
+
   /** 把快照岗位写入 jobs 仓库（已有且版本一致则跳过） */
   async ensureSnapshotJobs() {
     if (!this.snapshot.length) return 0;
@@ -167,7 +177,7 @@ export class BaseRepo {
       if (mode === 'replace') await this.b.clear(k);
       for (const row of migrated[k] || []) await this.b.put(k, row);
     }
-    // 岗位：快照岗位保留（统一由 ensureSnapshotJobs 管理），只导入用户自己粘贴的岗位
+    // 岗位：旧版静态快照不导入，其余岗位（实时抓取 / 自己粘贴）一并恢复
     const importedUserJobs = (migrated.jobs || []).filter((j) => j.source !== SNAPSHOT_SOURCE);
     for (const j of importedUserJobs) await this.b.put('jobs', j);
     return true;
@@ -175,8 +185,7 @@ export class BaseRepo {
 
   async clearAll({ keepSettings = true } = {}) {
     for (const k of ['experiences', 'capabilities', 'directions', 'targets', 'matches', 'resumes', 'applications', 'interviews', 'events', 'profile']) await this.b.clear(k);
-    const jobs = await this.b.getAll('jobs');
-    for (const j of jobs) if (j.source !== SNAPSHOT_SOURCE) await this.b.del('jobs', j.id);
+    await this.b.clear('jobs');
     if (!keepSettings) await this.b.clear('settings');
     return true;
   }

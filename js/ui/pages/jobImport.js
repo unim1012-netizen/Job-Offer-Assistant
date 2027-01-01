@@ -1,4 +1,4 @@
-// 粘贴一个你看到的 JD（快照覆盖有限时用）
+// 粘贴一个你自己看到的 JD（抓取结果之外补充岗位时用）
 import { esc, toast, setBusy } from '../dom.js';
 import { friendlyError } from '../../llm/errors.js';
 import { nid, nowIso } from '../../shared/util.js';
@@ -75,7 +75,7 @@ export async function render(_params, App) {
       <a class="btn btn-ghost" href="#/jobs">取消</a>
     </div>
   </div>
-  <p class="small muted">保存后，这个岗位会标注为「你粘贴的 JD」，和快照岗位分开显示。</p>`;
+  <p class="small muted">保存后，这个岗位会标注为「你粘贴的 JD」，和实时抓取到的岗位一起显示在岗位列表里。</p>`;
 
   return {
     title: '粘贴 JD',

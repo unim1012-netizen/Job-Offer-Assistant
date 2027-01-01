@@ -119,13 +119,13 @@ export function trimTag(s, n = 22) {
 
 export function jobSourceBadge(job) {
   if (!job) return '';
-  if (job.source === 'snapshot_boss_2026-12-18') return '';
+  if (job.source === 'live_boss_crawl') return '<span class="badge badge-satisfied">实时抓取</span>';
   if (job.source === 'demo_fictional') return '<span class="badge badge-soft">虚构示例</span>';
   return '<span class="badge badge-source">你粘贴的 JD</span>';
 }
 export function jobSourceNote(job) {
   if (!job) return '';
-  if (job.source === 'snapshot_boss_2026-12-18') return `快照 ${esc(job.capturedAt || '')}`;
+  if (job.source === 'live_boss_crawl') return `抓取于 ${esc(String(job.capturedAt || '').replace('T', ' ').slice(0, 16))}`;
   if (job.source === 'demo_fictional') return '虚构示例';
   return `你粘贴于 ${esc((job.capturedAt || '').slice(0, 10))}`;
 }

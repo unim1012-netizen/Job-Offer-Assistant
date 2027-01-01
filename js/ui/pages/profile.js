@@ -1,5 +1,5 @@
 // 我的档案：基本信息 / 偏好 / 上传与粘贴解析 / 经历 / 能力确认 / 证据表 / 待补清单
-import { esc, toast, openModal, confirmDialog, setBusy } from '../dom.js';
+import { esc, toast, openModal, confirmDialog, setBusy, download } from '../dom.js';
 import { friendlyError } from '../../llm/errors.js';
 import { profileCompleteness } from '../../core/rules.js';
 import { capabilityRow, emptyState, buildIndex } from '../components.js';
@@ -16,6 +16,41 @@ const paste = {
   consolidated: null, // 预处理结果：{ text, removed, notes, originalChars, mergedChars, fileCount }
   profileDraft: null, // 简历识别到的基本信息：{ profile:{...}, roleKeywords:[], status:'pending'|'saved'|'discarded' }
 };
+
+/** 把已经梳理入档的经历整理成一份可读的 Markdown，方便贴到 Word / 简历里 */
+export function buildExperiencesMarkdown(exps, profile = {}) {
+  const today = new Date().toISOString().slice(0, 10);
+  const lines = ['# 我的经历', ''];
+  const who = [profile.name, profile.school, profile.major].filter(Boolean).join(' · ');
+  if (who) lines.push(`> ${who}`);
+  lines.push(`> 导出时间：${today} · 共 ${exps.length} 段经历`, '');
+  exps.forEach((e, i) => {
+    lines.push(`## ${i + 1}. ${e.title || '未命名经历'}`);
+    const meta = [];
+    if (e.org) meta.push(`- **组织 / 课程 / 公司：** ${e.org}`);
+    if (e.role) meta.push(`- **角色：** ${e.role}`);
+    const span = [e.start, e.end].filter(Boolean).join(' – ');
+    if (span) meta.push(`- **时间：** ${span}`);
+    if (meta.length) lines.push(...meta);
+    const actions = (e.actions || []).filter(Boolean);
+    const results = (e.results || []).filter(Boolean);
+    if (actions.length) {
+      lines.push('', '**做了什么**', '');
+      lines.push(...actions.map((a) => `- ${a}`));
+    }
+    if (results.length) {
+      lines.push('', '**结果**', '');
+      lines.push(...results.map((r) => `- ${r}`));
+    }
+    if (!actions.length && !results.length && e.rawText) {
+      lines.push('', '**经历描述**', '', e.rawText);
+    } else if (e.rawText) {
+      lines.push('', '**补充原话**', '', `> ${String(e.rawText).replace(/\n/g, '\n> ')}`);
+    }
+    lines.push('');
+  });
+  return lines.join('\n').trim() + '\n';
+}
 
 function docListHtml() {
   if (!paste.docs.length) return '';
@@ -151,6 +186,7 @@ export async function render(_params, App) {
     <div class="actions">
       ${readOnly ? '' : '<button class="btn" id="pf-open-agent" type="button">打开建档 Agent</button>'}
       ${readOnly ? '' : '<button class="btn btn-ghost" id="pf-add-exp" type="button">＋ 手动新增经历</button>'}
+      ${readOnly ? '' : `<button class="btn btn-ghost" id="pf-export-exp" type="button" ${exps.length ? '' : 'disabled'}>导出经历</button>`}
     </div>
   </div>
 
@@ -270,6 +306,12 @@ export async function render(_params, App) {
       const openAgent = async () => { const { toggleSidebar } = await import('../sidebar.js'); App.sidebar.mode = 'build'; toggleSidebar(true); };
       root.querySelector('#pf-open-agent')?.addEventListener('click', openAgent);
       root.querySelector('#pf-empty-agent')?.addEventListener('click', openAgent);
+      root.querySelector('#pf-export-exp')?.addEventListener('click', () => {
+        if (!exps.length) { toast('还没有可以导出的经历，先录入至少一段经历。', 'warn'); return; }
+        const md = buildExperiencesMarkdown(exps, profile);
+        download(`我的经历-${new Date().toISOString().slice(0, 10)}.md`, md, 'text/markdown;charset=utf-8');
+        toast(`已导出 ${exps.length} 段经历（Markdown，可直接用 Word 打开或复制到简历里）`, 'ok');
+      });
       root.querySelector('#pf-add-exp')?.addEventListener('click', () => openExperienceModal({
         onSave: async (rec, isEdit) => {
           if (!App.requirePersonal()) return;

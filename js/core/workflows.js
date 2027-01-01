@@ -7,7 +7,7 @@ import { nid, nowIso, uniq } from '../shared/util.js';
 import { mergeDocsText, mergeDuplicateExperiences, restoreMissingNumericLines, dedupeDocumentText } from '../shared/fileText.js';
 import {
   MATCH_STATUS, UNKNOWN_REASONS, DEFAULT_UNKNOWN_REASON, APPLICATION_STATUS, VERDICT,
-  CAP_LEVELS, SNAPSHOT_SOURCE, SNAPSHOT_LABEL, SCHEMA_VERSION, VERDICT_RULES,
+  CAP_LEVELS, SCHEMA_VERSION, VERDICT_RULES,
 } from '../shared/constants.js';
 
 export function defaultCtx(repo, llm) {
@@ -166,7 +166,7 @@ function fallbackDirections(profile, exps, caps, dismissed) {
   const base = kws.slice(0, 3).join('、') || '你的经历';
   const city = (prefs.city || [])[0];
   const pool = [
-    { title: `${city ? `${city}·` : ''}AI 产品实习生`, fit: `你把「${base}」写进了档案，可以先看 AI 产品类实习的具体要求是否对得上。`, nextStep: '打开「岗位→快照」，用关键词“AI 产品”筛 3 个岗位，看 JD 里反复出现的要求。' },
+    { title: `${city ? `${city}·` : ''}AI 产品实习生`, fit: `你把「${base}」写进了档案，可以先看 AI 产品类实习的具体要求是否对得上。`, nextStep: '打开「岗位」，按求职意向抓取最新岗位，用关键词“AI 产品”筛 3 个岗位，看 JD 里反复出现的要求。' },
     { title: 'B 端 / 效率工具产品实习生', fit: '工具型产品的 JD 通常强调需求拆解与流程梳理，和你的项目型经历更接近。', nextStep: '对比 2 个 B 端产品实习 JD，标出你完全没接触过的要求。' },
     { title: '用户研究 / 用户运营实习生', fit: '如果你的经历里有访谈、调研、写作类内容，这个方向能用上，但要不要走还看你的偏好。', nextStep: '找 1 位做用户研究的学长学姐聊 15 分钟，确认日常工作和想象是否一致。' },
   ];

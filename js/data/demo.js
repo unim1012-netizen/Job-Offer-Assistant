@@ -69,7 +69,7 @@ const target = {
 };
 
 const directions = [
-  { id: 'demo_dir_1', title: 'AI 产品经理（实习）', fit: '你有两次从用户访谈 → 需求文档的完整经历，和 AI 产品实习的日常最接近。', basis: ['访谈 12 位同学并整理 9 条痛点', '写过 6 页改版需求文档并画了 14 张原型', '有竞品对比与问卷分析经验'], uncertainty: '还没有 AI 产品相关实习，也没有评测集经验；上海实习岗位竞争激烈。', nextStep: '打开岗位快照，先用关键词“AI 产品”筛 3 个岗位，做一次匹配，看硬性要求缺口在哪。', keywords: ['AI 产品', '产品助理'], status: 'interested', engine: 'llm', createdAt: T },
+  { id: 'demo_dir_1', title: 'AI 产品经理（实习）', fit: '你有两次从用户访谈 → 需求文档的完整经历，和 AI 产品实习的日常最接近。', basis: ['访谈 12 位同学并整理 9 条痛点', '写过 6 页改版需求文档并画了 14 张原型', '有竞品对比与问卷分析经验'], uncertainty: '还没有 AI 产品相关实习，也没有评测集经验；上海实习岗位竞争激烈。', nextStep: '打开「岗位」并抓取最新岗位，先用关键词“AI 产品”筛 3 个岗位，做一次匹配，看硬性要求缺口在哪。', keywords: ['AI 产品', '产品助理'], status: 'interested', engine: 'llm', createdAt: T },
   { id: 'demo_dir_2', title: '用户研究（实习）', fit: '用户访谈和问卷分析都有实际产出，但缺少心理学/统计的系统训练。', basis: ['独立访谈 12 位用户', '回收 86 份问卷并做交叉分析'], uncertainty: '这个方向偏研究，和“做产品”的长期目标可能不一致。', nextStep: '找 1 个用户研究实习 JD 对比一下日常工作。', keywords: ['用户研究'], status: 'proposed', engine: 'llm', createdAt: T },
   { id: 'demo_dir_3', title: '内容运营（实习）', fit: '如果愿意走内容方向，你的报告写作能力可以迁移。', basis: ['主笔 18 页调研报告'], uncertainty: '你自己把这个方向标记为“不考虑”，这里保留只用于演示。', nextStep: '无需行动。', keywords: ['内容运营'], status: 'dismissed', engine: 'llm', createdAt: T },
 ];

@@ -4,7 +4,7 @@ import { friendlyError } from '../../llm/errors.js';
 import { importAll, clearAllData, exportAll } from '../../core/workflows.js';
 import { importSummary } from '../../core/schema.js';
 import { exportJsonText, exportMarkdownName, buildExportMarkdown, EXPORT_JSON_NAME } from '../../core/exportImport.js';
-import { COPY, APP_VERSION, SNAPSHOT_LABEL } from '../../shared/constants.js';
+import { COPY, APP_VERSION } from '../../shared/constants.js';
 import { fmtDateTime, fmtDate } from '../../shared/util.js';
 import { providerById } from '../../llm/providers.js';
 
@@ -14,8 +14,10 @@ export async function render(_params, App) {
   const s = App.settings || {};
   const m = s.model || {};
   const hasKey = !!m.apiKey;
-  const [stats, snapCount] = await Promise.all([repo.stats(), demo ? Promise.resolve(3) : repo.listJobs().then((j) => j.filter((x) => x.source === 'snapshot_boss_2026-12-18').length)]);
-  const dataset = App.snapshotMeta?.count || snapCount;
+  const [stats, jobList] = await Promise.all([repo.stats(), repo.listJobs()]);
+  const liveCount = demo ? 0 : jobList.filter((x) => x.source === 'live_boss_crawl').length;
+  const pastedCount = demo ? 0 : jobList.filter((x) => x.source !== 'live_boss_crawl' && x.source !== 'snapshot_boss_2026-12-18').length;
+  const jobSummary = demo ? '虚构示例 3' : `实时抓取 ${liveCount} + 你粘贴的 ${pastedCount}`;
 
   const html = `
   <div class="page-head"><div><h1>设置与数据</h1><div class="sub">在这里配置模型 Key、切换使用模式、导出或清空数据；页面最下方可以查到这份档案都存了哪些内容、什么时候会联网发请求。</div></div></div>
@@ -65,7 +67,7 @@ export async function render(_params, App) {
         <tr><td>能力（含待确认）</td><td>${stats.capabilities}</td></tr>
         <tr><td>方向假设</td><td>${stats.directions}</td></tr>
         <tr><td>目标</td><td>${stats.targets}</td></tr>
-        <tr><td>岗位（快照 ${demo ? 3 : dataset} + 你粘贴的 ${Math.max(0, stats.jobs - (demo ? 3 : dataset))}）</td><td>${stats.jobs}</td></tr>
+        <tr><td>岗位（${jobSummary}）</td><td>${stats.jobs}</td></tr>
         <tr><td>匹配结论</td><td>${stats.matches}</td></tr>
         <tr><td>简历版本</td><td>${stats.resumes}</td></tr>
         <tr><td>投递记录</td><td>${stats.applications}</td></tr>
@@ -80,24 +82,24 @@ export async function render(_params, App) {
       <input type="file" id="st-import-file" accept=".json,application/json" hidden>
       <button class="btn btn-danger" id="st-clear" type="button" ${demo ? 'disabled' : ''}>清空我的数据</button>
     </div>
-    <p class="small muted" style="margin-top:10px">导出的 JSON 备份文件名为 ${esc(EXPORT_JSON_NAME)}，<b>不含 API Key</b>，也不含岗位快照。导入是「替换」：备份里的经历、能力、方向、目标、匹配、简历、投递、面试会替换当前档案里的同名记录；模型设置和你自己粘贴的岗位会保留。</p>
+    <p class="small muted" style="margin-top:10px">导出的 JSON 备份文件名为 ${esc(EXPORT_JSON_NAME)}，<b>不含 API Key</b>；经历、能力、方向、目标、岗位、匹配、简历、投递、面试都会一并导出。导入是「替换」：备份里的档案记录会替换当前档案里的同名记录；模型设置和本机已有的岗位会保留。</p>
   </div>
 
   <div class="card">
     <h2>数据与联网说明</h2>
     <ul style="margin:6px 0 0;padding-left:18px;font-size:13.5px">
       <li><b>数据存在哪里：</b>你的档案（基本信息、偏好、经历、能力、方向、目标、匹配、简历、投递、面试和变化记录）都保存在这台浏览器的本地数据库 IndexedDB（库名 joa_db）里。不用注册账号，也没有云同步；API Key 也只保存在这里。</li>
-      <li><b>什么时候会联网：</b>只有你点「生成 / 匹配 / 推断 / 总结」这类按钮时，<b>本次任务需要的片段</b>（例如经历要点、目标偏好、JD 文本、复盘文字）才会发给你在「模型」里配置的服务商（用你的 Key）。第一次向某个地址发送前会弹出确认框，你可以取消。没有填 Key 时，这些按钮不会发出请求。</li>
+      <li><b>什么时候会联网：</b>点「生成 / 匹配 / 推断 / 总结」这类按钮时，<b>本次任务需要的片段</b>（例如经历要点、目标偏好、JD 文本、复盘文字）才会发给你在「模型」里配置的服务商（用你的 Key）；第一次向某个地址发送前会弹出确认框，你可以取消。点「按意向抓取岗位」时，本机抓取服务会访问 BOSS 直聘获取公开岗位信息。其余时间不会自动联网。</li>
       <li><b>备份与换设备：</b>浏览器清理数据、换浏览器或换电脑、使用无痕窗口、Safari 的站点数据到期，都会让档案失效。定期用上面的「导出 JSON 备份」保存；换设备后来这里点「导入 JSON 备份」即可恢复。</li>
-      <li><b>查看、导出、删除与撤回：</b>各页面都能看到存了什么，首页的「最近发生的事」记录每次改动；「导出 JSON / Markdown 备份」把档案带走；「清空我的数据」删除档案（保留模型设置和快照岗位）；在能力卡上点「不是我的 / 删除」即可撤回那条能力。已经发给模型服务商的内容，按其服务政策处理。</li>
-      <li><b>岗位快照：</b>${esc(SNAPSHOT_LABEL)}。快照在 2026-12-18 采集并脱敏（移除了招聘者姓名、联系方式与链接追踪参数），只覆盖当时的公开岗位，可能已下线或信息有更新，投递前请点岗位页右上角「原页面」核对。</li>
+      <li><b>查看、导出、删除与撤回：</b>各页面都能看到存了什么，首页的「最近发生的事」记录每次改动；「导出 JSON / Markdown 备份」把档案带走；「清空我的数据」删除档案和岗位（保留模型设置）；在能力卡上点「不是我的 / 删除」即可撤回那条能力。已经发给模型服务商的内容，按其服务政策处理。</li>
+      <li><b>岗位抓取：</b>「岗位」页的「按意向抓取岗位」由本机抓取服务完成：它会连接你已登录的专用浏览器，从 BOSS 直聘公开岗位页面获取与你求职意向相关的岗位，并移除联系方式与链接追踪参数。抓取结果保存在这台浏览器；招聘信息会随时变化，投递前请点岗位页右上角「原页面」核对。</li>
       <li><b>怎么用更靠谱：</b>投递由你自己完成，本工具只帮你记录进度；「建议投 / 暂缓 / 不建议」和面试准备材料是辅助参考，最终判断请结合 JD 原文；页面上的统计都在本机计算，只给你自己看。</li>
     </ul>
   </div>
 
   <div class="card flat">
     <h2>关于</h2>
-    <p class="small muted" style="margin:0">求职助手 Job-Offer-Assistant v${esc(APP_VERSION)}：一个在浏览器里运行的求职工作台，不用安装、不用注册，打开网页就能用。<br>快照数据集：${esc(App.snapshotMeta?.datasetId || 'snapshot_2026-12-18')} · 采集日期 ${esc(App.snapshotMeta?.capturedAt || '2026-12-18')} · ${dataset} 条。 · <a href="#/offer">Offer 比较（暂未开放）</a></p>
+    <p class="small muted" style="margin:0">求职助手 Job-Offer-Assistant v${esc(APP_VERSION)}：一个在浏览器里运行的求职工作台，不用注册账号，打开网页就能用。<br>岗位来源：按你的求职意向从 BOSS 直聘实时抓取，或由你粘贴 JD。 · <a href="#/offer">Offer 比较（暂未开放）</a></p>
   </div>`;
 
   return {
@@ -214,7 +216,7 @@ export async function render(_params, App) {
 
       root.querySelector('#st-clear')?.addEventListener('click', async () => {
         if (!App.requirePersonal()) return;
-        const ok = await confirmDialog({ title: '清空我的数据？', text: '会清空：档案（基本信息、偏好、经历、能力、方向、目标、匹配、简历、投递、面试、事件记录）以及你粘贴的岗位。保留：模型设置、快照岗位。\n\n建议先导出 JSON 备份。此操作不可恢复。', okLabel: '我确定，清空', danger: true });
+        const ok = await confirmDialog({ title: '清空我的数据？', text: '会清空：档案（基本信息、偏好、经历、能力、方向、目标、匹配、简历、投递、面试、事件记录）以及岗位（实时抓取和粘贴的）。保留：模型设置。\n\n建议先导出 JSON 备份。此操作不可恢复。', okLabel: '我确定，清空', danger: true });
         if (!ok) return;
         try {
           await clearAllData(App.ctx);

@@ -3,7 +3,7 @@ import { esc, toast, setBusy } from '../dom.js';
 import { friendlyError } from '../../llm/errors.js';
 import { w4MatchJob, ruleBasedMatch, w4Override, w5TailorResume, addApplication, changeApplicationStatus } from '../../core/workflows.js';
 import { verdictBlock, requirementCard, mountEvidenceToggles, buildIndex, emptyState, jobSourceBadge, trimTag } from '../components.js';
-import { APPLICATION_STATUS, VERDICT_LABEL, COPY, SNAPSHOT_SOURCE, SNAPSHOT_LABEL } from '../../shared/constants.js';
+import { APPLICATION_STATUS, VERDICT_LABEL, COPY } from '../../shared/constants.js';
 import { fmtDateTime } from '../../shared/util.js';
 
 export async function render(params, App) {
@@ -22,7 +22,7 @@ export async function render(params, App) {
   const { capMap, expById } = buildIndex(caps, exps);
   const confirmedCaps = caps.filter((c) => c.status === 'confirmed');
   const readOnly = App.isDemo();
-  const isSnapshot = job.source === SNAPSHOT_SOURCE;
+  const isLive = job.source === 'live_boss_crawl';
 
   const needBlock = !match && !readOnly ? `<div class="card flat">
     <h3>怎么拿到匹配结论</h3>
@@ -46,7 +46,7 @@ export async function render(params, App) {
         ${job.isIntern === true ? '<span class="tag">实习</span>' : job.isIntern === false ? '<span class="tag">非实习</span>' : ''}
         ${job.expEdu ? `<span class="tag">${esc(trimTag(job.expEdu, 30))}</span>` : ''}
         ${job.bossActive ? `<span class="tag">${esc(job.bossActive)}</span>` : ''}
-        ${isSnapshot ? '<span class="badge badge-source">快照岗位</span>' : jobSourceBadge(job)}
+        ${jobSourceBadge(job)}
       </div>
     </div>
     <div class="actions">
@@ -84,8 +84,8 @@ export async function render(params, App) {
   <div class="card">
     <div class="doc-body">${esc(job.jdText || '（没有 JD 原文）')}</div>
     <details class="fold" style="margin-top:12px"><summary>这份 JD 是哪来的</summary><div class="fold-body">
-      ${isSnapshot ? `<p>${esc(SNAPSHOT_LABEL)}。岗位于 2026-12-18 采集并脱敏（移除了招聘者姓名、联系方式与链接追踪参数）；岗位可能已下线或信息有变化，投递前请点右上角「原页面」核对。</p>` : job.source === 'demo_fictional' ? '<p>这是虚构示例岗位，公司、薪资、JD 全部为演示编写，不对应任何真实招聘信息。</p>' : `<p>这是你自己粘贴的 JD，保存时间 ${esc(fmtDateTime(job.capturedAt))}；投递前请以原始招聘页面为准。</p>`}
-      <p class="muted">快照只包含 2026-12-18 当天的公开岗位；没收录到的岗位，点右上角「粘贴一个 JD」加进来即可。</p>
+      ${isLive ? `<p>这个岗位由本机抓取服务于 ${esc(fmtDateTime(job.capturedAt))} 从 BOSS 直聘抓取并脱敏（移除了联系方式与链接追踪参数）。招聘信息会随时变化，投递前请点右上角「原页面」核对。</p>` : job.source === 'demo_fictional' ? '<p>这是虚构示例岗位，公司、薪资、JD 全部为演示编写，不对应任何真实招聘信息。</p>' : `<p>这是你自己粘贴的 JD，保存时间 ${esc(fmtDateTime(job.capturedAt))}；投递前请以原始招聘页面为准。</p>`}
+      <p class="muted">岗位可能随时下线或信息有更新；没抓到的岗位，点右上角「粘贴一个 JD」加进来即可。</p>
     </div></details>
   </div>`;
 
@@ -95,7 +95,7 @@ export async function render(params, App) {
     sidebarCtx: {
       title: `岗位：${job.title}`,
       data: {
-        job: { title: job.title, company: job.company, salary: job.salaryDesc, city: job.city, isIntern: job.isIntern, source: isSnapshot ? 'snapshot_2026-12-18' : 'user_paste' },
+        job: { title: job.title, company: job.company, salary: job.salaryDesc, city: job.city, isIntern: job.isIntern, source: isLive ? 'live_crawl' : 'user_paste' },
         match: match ? { verdict: match.verdict?.verdict, stats: match.verdict?.stats, reasons: match.verdict?.reasons?.map((r) => r.text), items: match.items.map((it) => `${it.requirement}:${it.status}`) } : null,
         application: app?.status || null,
         resumeCount: jobResumes.length,
