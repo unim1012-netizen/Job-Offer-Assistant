@@ -101,6 +101,7 @@ function crawlPanelHtml(App, intent) {
   const connected = !!st?.connected;
   const available = !!(st?.connected && st?.available);
   const localPage = ['127.0.0.1', 'localhost'].includes(location.hostname);
+  const onlinePage = /^https?:$/.test(location.protocol) && !localPage;
   const ready = intent.keywords.length > 0 && intent.city.length > 0;
   const badge = crawl.checking || (!st && !crawl.checking)
     ? '<span class="badge badge-unknown">正在检查本机服务…</span>'
@@ -108,19 +109,34 @@ function crawlPanelHtml(App, intent) {
       ? (st.cdpReady ? '<span class="badge badge-satisfied">本机抓取服务已连接</span>' : '<span class="badge badge-partial">已连接 · 待打开专用浏览器</span>')
       : connected
         ? '<span class="badge badge-partial">已连接 · 抓取工具未就绪</span>'
-        : '<span class="badge badge-unknown">未连接本机服务</span>';
+        : onlinePage
+          ? '<span class="badge badge-partial">当前是在线版 · 抓取请打开本地版</span>'
+          : '<span class="badge badge-unknown">未连接本机服务</span>';
 
   let setupBox = '';
   if (connected && !available) {
     setupBox = `<div class="note-box small" style="margin-top:10px"><b>抓取工具没有找到。</b>${esc(st?.message || '请确认项目文件夹里的「11_岗位抓取服务」完整存在。')} 也可以先点右上角「粘贴一个 JD」手动加岗位。</div>`;
+  } else if (!connected && !crawl.checking && onlinePage) {
+    setupBox = `<div class="note-box" style="margin-top:10px;border-color:var(--accent-line)">
+      <b>当前打开的是在线网页版，抓取工具在你自己的电脑上，在线版访问不到它。</b>
+      <ol style="margin:6px 0 0;padding-left:20px">
+        <li>打开项目文件夹里的「08_Demo源代码」，双击 <b>「启动 Demo.command」</b>，保持弹出的终端窗口开着。</li>
+        <li>点下面的「打开本地版岗位页」。地址栏变成 <span class="mono">http://127.0.0.1:5174</span> 后，这里会显示「本机抓取服务已连接」，再点「按意向抓取岗位」。</li>
+      </ol>
+      <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-primary btn-sm" href="http://127.0.0.1:5174/index.html#/jobs">打开本地版岗位页</a>
+        <a class="btn btn-ghost btn-sm" href="http://127.0.0.1:5175/index.html#/jobs">5174 被占用时点这里</a>
+      </div>
+      <div class="small muted" style="margin-top:6px">本地版和在线版是同一份代码；只有本地版能调用抓取服务。打开本地版后即可继续用你的求职意向抓取。</div>
+    </div>`;
   } else if (!connected && !crawl.checking) {
     setupBox = `<div class="note-box small" style="margin-top:10px">
-      <b>先启动本机抓取服务，再回来抓岗位：</b>
-      <ol style="margin:6px 0 0;padding-left:20px">
-        <li>打开项目文件夹里的「08_Demo源代码」，双击 <b>「启动 Demo.command」</b>（会打开一个终端窗口，别关它）。</li>
-        <li>浏览器会自动打开本地页面 <span class="mono">http://127.0.0.1:5174</span>；在本地页面的「岗位」页点「按意向抓取岗位」。</li>
-        <li>如果已经启动了服务，点下面的「重新检查连接」。${localPage ? '' : '（当前是在线网页版，抓取工具只能在你自己的电脑上运行。）'}</li>
-      </ol>
+      <b>这个页面没有连接上抓取服务。</b>请确认你是双击 <b>「启动 Demo.command」</b> 打开的本地页面，并且终端窗口还开着。
+      <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-primary btn-sm" href="http://127.0.0.1:5174/index.html#/jobs">重新打开本地版岗位页</a>
+        <button class="btn btn-ghost btn-sm" id="jc-refresh-inline" type="button">重新检查连接</button>
+      </div>
+      <div class="small muted" style="margin-top:6px">如果 5174 端口被占用，启动窗口里会显示另一个端口，按窗口里显示的地址打开即可。</div>
     </div>`;
   } else if (available && !st.cdpReady) {
     setupBox = `<div class="note-box small" style="margin-top:10px"><b>第一次抓取前：</b>点「打开专用浏览器登录」，在弹出的浏览器窗口里登录 BOSS 直聘；登录后不用关窗口，回到这里点「按意向抓取岗位」。</div>`;
@@ -260,15 +276,18 @@ export async function render(_params, App) {
 
       root.querySelector('#jc-pages')?.addEventListener('change', (e) => { crawl.pages = Math.max(1, Math.min(5, Number(e.target.value) || 1)); });
       root.querySelector('#jc-detail')?.addEventListener('change', (e) => { crawl.detail = e.target.checked; });
-      root.querySelector('#jc-refresh')?.addEventListener('click', async (e) => {
-        const btn = e.currentTarget;
-        btn.disabled = true; btn.textContent = '正在检查…';
+      const recheck = async (btn) => {
+        if (btn) { btn.disabled = true; btn.textContent = '正在检查…'; }
         await checkStatus(true);
         if (!isJobsRoute()) return;
+        const onlinePage = /^https?:$/.test(location.protocol) && !['127.0.0.1', 'localhost'].includes(location.hostname);
         if (crawl.status?.connected) toast(crawl.status.available ? '已连接本机抓取服务' : '已连接，但抓取工具未就绪', crawl.status.available ? 'ok' : 'warn');
-        else toast('没有连接到本机抓取服务，请先双击「启动 Demo.command」', 'warn');
+        else if (onlinePage) toast('当前是在线版；请点上方「打开本地版岗位页」，在本地页面里抓取。', 'warn');
+        else toast('还没有连接到本机抓取服务：请确认终端窗口开着，然后点「重新打开本地版岗位页」。', 'warn');
         App.rerender();
-      });
+      };
+      root.querySelector('#jc-refresh')?.addEventListener('click', (e) => recheck(e.currentTarget));
+      root.querySelector('#jc-refresh-inline')?.addEventListener('click', (e) => recheck(e.currentTarget));
       root.querySelector('#jc-login')?.addEventListener('click', async (e) => {
         const btn = e.currentTarget; btn.disabled = true; btn.textContent = '正在打开…';
         try {
