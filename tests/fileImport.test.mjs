@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import zlib from 'node:zlib';
 import * as V from '../js/core/validators.js';
-import { extractDocxText, docxXmlToText, readTextFile } from '../js/shared/fileText.js';
+import { extractDocxText, docxXmlToText, readTextFile, planDocBatches } from '../js/shared/fileText.js';
 
 /** 拼一个最小 zip（只含一个 word/document.xml），method: 0=存储 8=deflate */
 function makeDocx(xml, method = 8) {
@@ -81,3 +81,29 @@ const XML = `<?xml version="1.0"?><w:document><w:body>
   assert.throws(() => V.validateW1Extract({ profile: { name: '林小满' }, experiences: [], skills: [] }, { mode: 'experiences' }), /没有从这段话/);
 }
 console.log('fileImport.test.mjs ✓ 全部断言通过');
+
+// 批量经历文档：总长在上限内合成一批，超出则按文档分批，空白文档跳过
+{
+  const small = planDocBatches([
+    { name: 'A.docx', text: '经历一：校园活动策划，负责宣传与统计。' },
+    { name: 'B.md', text: '经历二：课程项目，负责访谈与需求整理。' },
+  ]);
+  assert.equal(small.batches.length, 1);
+  assert.equal(small.fileCount, 2);
+  assert.ok(small.batches[0].text.includes('【A.docx】') && small.batches[0].text.includes('【B.md】'));
+  assert.deepEqual(small.batches[0].files, ['A.docx', 'B.md']);
+  assert.equal(small.notice, '');
+
+  const big = planDocBatches([
+    { name: 'A.docx', text: '甲'.repeat(6000) },
+    { name: 'B.txt', text: '乙'.repeat(6000), truncated: true, totalChars: 12000 },
+    { name: 'C.txt', text: '   ' },
+  ]);
+  assert.equal(big.fileCount, 2);
+  assert.equal(big.batches.length, 2);
+  assert.equal(big.batches[0].text.length, 6000);
+  assert.equal(big.batches[1].text.length, 6000);
+  assert.ok(big.notice.includes('2 份文档') && big.notice.includes('分 2 次'));
+  assert.equal(planDocBatches([]).batches.length, 0);
+  console.log('fileImport.test.mjs ✓ 批量文档分批断言通过');
+}

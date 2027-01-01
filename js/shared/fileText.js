@@ -108,3 +108,29 @@ export async function readTextFile(file) {
   if (truncated) text = text.slice(0, MAX_TEXT_CHARS);
   return { text, kind, truncated, totalChars };
 }
+
+
+/**
+ * 批量文档的解析分批（网页版多选上传与 Skill CLI 共用）：
+ * - 合并后不超过单次上限：合成一份（每份带文件名小标题），一次解析；
+ * - 超过上限：每份文档各成一批，依次解析后合并草稿，避免排在后面的文件被截掉。
+ */
+export function planDocBatches(docs, maxChars = MAX_TEXT_CHARS) {
+  const list = (Array.isArray(docs) ? docs : [])
+    .map((d) => ({
+      name: String(d.name || '未命名文档'),
+      text: String(d.text || '').trim(),
+      truncated: !!d.truncated,
+      totalChars: Number(d.totalChars) || String(d.text || '').length,
+    }))
+    .filter((d) => d.text);
+  if (!list.length) return { batches: [], notice: '', fileCount: 0, totalChars: 0 };
+  const totalChars = list.reduce((n, d) => n + d.text.length, 0);
+  const joined = list.map((d) => `【${d.name}】\n${d.text}`).join('\n\n');
+  if (joined.length <= maxChars) {
+    return { batches: [{ text: joined, files: list.map((d) => d.name) }], notice: '', fileCount: list.length, totalChars };
+  }
+  const truncatedCount = list.filter((d) => d.truncated).length;
+  const notice = `共 ${list.length} 份文档、合计 ${totalChars} 字，超过单次 ${maxChars} 字上限，会按文档分 ${list.length} 次依次解析再合并草稿${truncatedCount ? `（其中 ${truncatedCount} 份超长，只取了前 ${maxChars} 字）` : ''}。`;
+  return { batches: list.map((d) => ({ text: d.text, files: [d.name] })), notice, fileCount: list.length, totalChars };
+}

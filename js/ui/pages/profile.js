@@ -6,13 +6,22 @@ import { capabilityRow, emptyState, buildIndex } from '../components.js';
 import { w1Extract, w1ConfirmDraft, w2Capabilities, confirmCapability, updateCapabilityLevel } from '../../core/workflows.js';
 import { CAP_LEVELS, WORK_TYPES, COPY } from '../../shared/constants.js';
 import { nid, nowIso, uniq, fmtDateTime } from '../../shared/util.js';
-import { readTextFile, ACCEPT_ATTR } from '../../shared/fileText.js';
+import { readTextFile, ACCEPT_ATTR, planDocBatches } from '../../shared/fileText.js';
 
 const paste = {
   text: '', drafts: null, skills: [], busy: false,
   fileName: '', fileMode: '', parsing: false,
+  files: [], batchNote: '', // 本次批量上传的文件摘要与超长分批提示
   profileDraft: null, // 简历识别到的基本信息：{ profile:{...}, roleKeywords:[], status:'pending'|'saved'|'discarded' }
 };
+
+function pasteFileNotice() {
+  if (!paste.files?.length) return '';
+  const names = paste.files.map((f) => f.name);
+  const label = names.length > 3 ? `${names.slice(0, 3).join('、')} 等 ${names.length} 份` : names.join('、');
+  const total = paste.files.reduce((n, f) => n + (f.chars || 0), 0);
+  return `${paste.fileMode === 'resume' ? '简历' : '经历文档'}：<b>${esc(label)}</b>（${total} 字）${paste.batchNote ? ` · ${esc(paste.batchNote)}` : ''}${paste.parsing ? ' · 正在解析，约 10–30 秒…' : ''}`;
+}
 
 const PROFILE_EVENTS = {
   experience_added: '新增经历', experience_updated: '更新经历', experience_deleted: '删除经历',
@@ -167,18 +176,18 @@ export async function render(_params, App) {
 
   ${readOnly ? '' : `<div class="card">
     <h2>上传文档 / 简历，或粘贴文字建档</h2>
-    <p class="hint">三种方式任选一种：有<b>整理好的经历文档</b>就上传文档；有<b>现成的简历</b>就上传简历（会同时识别基本信息、经历和技能线索）；也可以直接粘贴文字。解析结果先变成草稿，<b>每条都要你点「确认入档」才会写进档案</b>。</p>
+    <p class="hint">三种方式任选一种：有<b>整理好的经历文档</b>就上传文档（<b>支持一次选多份，批量上传后一次性解析成草稿</b>）；有<b>现成的简历</b>就上传简历（会同时识别基本信息、经历和技能线索）；也可以直接粘贴文字。解析结果先变成草稿，<b>每条都要你点「确认入档」才会写进档案</b>。</p>
     <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
-      <input type="file" id="pf-file-exp" accept="${ACCEPT_ATTR}" hidden>
+      <input type="file" id="pf-file-exp" accept="${ACCEPT_ATTR}" multiple hidden>
       <input type="file" id="pf-file-resume" accept="${ACCEPT_ATTR}" hidden>
-      <button class="btn" id="pf-upload-exp" type="button" ${App.llm.configured && !paste.parsing ? '' : 'disabled'}><span class="spinner"></span><span class="btn-label">上传经历文档（.docx / .txt / .md）</span></button>
+      <button class="btn" id="pf-upload-exp" type="button" ${App.llm.configured && !paste.parsing ? '' : 'disabled'}><span class="spinner"></span><span class="btn-label">上传经历文档（可多选，.docx / .txt / .md）</span></button>
       <button class="btn" id="pf-upload-resume" type="button" ${App.llm.configured && !paste.parsing ? '' : 'disabled'}><span class="spinner"></span><span class="btn-label">上传简历，自动识别（.docx / .txt / .md）</span></button>
     </div>
-    <div class="small muted" style="margin-top:8px">文件内容只在这台浏览器里读取，点解析时才会发给你配置的模型服务商（用你的 Key）。旧版 .doc 和 PDF 请先另存为 Word（.docx）或 .txt 再上传，或者直接复制文字粘贴到下面。${App.llm.configured ? '' : ' 需要先在「设置与数据」配置模型 Key 才能解析。'}</div>
-    ${paste.fileName ? `<div class="note-box small" style="margin-top:10px">已读取文件：<b>${esc(paste.fileName)}</b>（${esc(paste.fileMode === 'resume' ? '简历' : '经历文档')}，${paste.text.length} 字）${paste.parsing ? ' · 正在解析，约 10–30 秒…' : ''}</div>` : ''}
+    <div class="small muted" style="margin-top:8px">文件内容只在这台浏览器里读取，点解析时才会发给你配置的模型服务商（用你的 Key）。经历文档可一次选多份：几份合起来不超过 8000 字时一次解析；超过时会按文档依次解析再合并草稿，不会漏掉后面的文件。旧版 .doc 和 PDF 请先另存为 Word（.docx）或 .txt 再上传，或者直接复制文字粘贴到下面。${App.llm.configured ? '' : ' 需要先在「设置与数据」配置模型 Key 才能解析。'}</div>
+    ${pasteFileNotice() ? `<div class="note-box small" style="margin-top:10px">已读取 ${pasteFileNotice()}</div>` : ''}
     <div class="divider"></div>
     <div class="field span-2"><label>或者直接粘贴文字</label>
-      <textarea id="pf-paste-text" rows="4" placeholder="例如：2025 年我参加了学校的创新创业项目，做校园二手交易小程序改版。我访谈了 12 位同学……" ${App.llm.configured && !paste.parsing ? '' : 'disabled'}>${esc(paste.fileName ? '' : paste.text)}</textarea></div>
+      <textarea id="pf-paste-text" rows="4" placeholder="例如：2025 年我参加了学校的创新创业项目，做校园二手交易小程序改版。我访谈了 12 位同学……" ${App.llm.configured && !paste.parsing ? '' : 'disabled'}>${esc(paste.files?.length ? '' : (paste.fileName ? '' : paste.text))}</textarea></div>
     <div class="row" style="margin-top:10px">
       <button class="btn btn-ghost" id="pf-parse" type="button" ${App.llm.configured && !paste.parsing ? '' : 'disabled'}><span class="spinner"></span><span class="btn-label">把粘贴的文字解析成经历草稿</span></button>
       <span class="small muted">${App.llm.configured ? '只整理成草稿，确认后才入档。' : '需要先在「设置与数据」配置模型 Key；也可以直接点「手动新增经历」或让建档 Agent 陪你聊。'}</span>
@@ -317,22 +326,79 @@ export async function render(_params, App) {
         }
       };
 
-      const handleFile = (mode) => async (e) => {
-        const f = e.target.files?.[0];
+      // 批量文档解析：按总字数是合成一批还是逐份解析
+      const parseDocs = async (mode, docs, btn) => {
+        if (paste.parsing) return;
+        if (!App.requireModel()) return;
+        if (!(await App.ensureConsent())) return;
+        if (btn) setBusy(btn, true);
+        const plan = planDocBatches(docs);
+        const source = mode === 'resume' ? 'resume_upload' : 'doc_upload';
+        paste.files = docs.map((d) => ({ name: d.name, chars: d.text.length, truncated: !!d.truncated }));
+        paste.batchNote = plan.notice;
+        paste.fileName = docs.map((d) => d.name).join('、');
+        paste.fileMode = mode;
+        paste.text = '';
+        paste.drafts = null; paste.skills = []; paste.profileDraft = null;
+        paste.parsing = true;
+        App.rerender();
+        let lastErr = null;
+        try {
+          const merged = { experiences: [], skills: [], profile: {}, roleKeywords: [] };
+          let okBatches = 0;
+          for (const batch of plan.batches) {
+            try {
+              const drafts = await w1Extract(App.ctx, { text: batch.text, source, mode: mode === 'resume' ? 'resume' : 'experiences' });
+              merged.experiences.push(...(drafts.experiences || []));
+              merged.skills.push(...(drafts.skills || []));
+              if (mode === 'resume') {
+                Object.assign(merged.profile, drafts.profile || {});
+                merged.roleKeywords.push(...(drafts.roleKeywords || []));
+              }
+              okBatches += 1;
+            } catch (err) { lastErr = err; }
+          }
+          if (!okBatches) throw lastErr || new Error('解析没有成功。');
+          paste.drafts = merged.experiences.map((x, i) => ({ key: `p${i}`, experience: { ...x }, status: 'pending' }));
+          paste.skills = uniq(merged.skills).slice(0, 12);
+          paste.profileDraft = (mode === 'resume' && (Object.keys(merged.profile).length || merged.roleKeywords.length))
+            ? { profile: merged.profile, roleKeywords: uniq(merged.roleKeywords).slice(0, 3), status: 'pending' }
+            : null;
+          if (plan.batches.length > 1) {
+            toast(okBatches === plan.batches.length
+              ? `已解析 ${plan.batches.length} 份文档，合并成 ${paste.drafts.length} 条经历草稿，逐条确认后入档`
+              : `解析完成 ${okBatches}/${plan.batches.length} 份文档，合并成 ${paste.drafts.length} 条经历草稿`, okBatches === plan.batches.length ? 'ok' : 'warn');
+          } else if (!merged.experiences.length && mode === 'resume' && paste.profileDraft) toast('没有识别到经历草稿，但提取到了基本信息，确认后可写入档案。', 'warn');
+          else if (!merged.experiences.length) toast('没有整理出可入档的经历，但记下了技能线索。', 'warn');
+          paste.parsing = false;
+          App.rerender();
+        } catch (err) {
+          paste.parsing = false;
+          toast(friendlyError(lastErr || err), 'err');
+          App.rerender();
+        }
+      };
+
+      const handleFiles = (mode) => async (e) => {
+        const files = [...(e.target.files || [])];
         e.target.value = '';
-        if (!f) return;
+        if (!files.length) return;
         if (!App.requirePersonal()) return;
         if (!App.requireModel()) return;
         if (paste.parsing) return;
         try {
-          const { text, truncated, totalChars } = await readTextFile(f);
-          if (!text.trim()) { toast('这个文件里没有读到文字。', 'warn'); return; }
-          paste.fileName = f.name;
-          paste.fileMode = mode;
-          paste.text = text;
-          paste.drafts = null; paste.skills = []; paste.profileDraft = null;
-          if (truncated) toast(`文件共 ${totalChars} 字，已取前 8000 字解析；剩下的可以分开再上传。`, 'warn');
-          await parseFrom(mode, e.target.closest('.card')?.querySelector(`#pf-upload-${mode === 'resume' ? 'resume' : 'exp'}`));
+          const docs = [];
+          for (const f of files) {
+            try {
+              const r = await readTextFile(f);
+              if (!r.text.trim()) { toast(`${f.name} 里没有读到文字，已跳过。`, 'warn'); continue; }
+              docs.push({ name: f.name, ...r });
+            } catch (err) {
+              toast(`${f.name}：${err?.message || friendlyError(err)}`, 'err');
+            }
+          }
+          if (!docs.length) return;
+          await parseDocs(mode, docs, e.target.closest('.card')?.querySelector(`#pf-upload-${mode === 'resume' ? 'resume' : 'exp'}`));
         } catch (err) {
           toast(err?.message || friendlyError(err), 'err');
         }
@@ -341,14 +407,14 @@ export async function render(_params, App) {
       const fileResume = root.querySelector('#pf-file-resume');
       root.querySelector('#pf-upload-exp')?.addEventListener('click', () => { if (!App.requirePersonal()) return; fileExp.value = ''; fileExp.click(); });
       root.querySelector('#pf-upload-resume')?.addEventListener('click', () => { if (!App.requirePersonal()) return; fileResume.value = ''; fileResume.click(); });
-      fileExp?.addEventListener('change', handleFile('doc'));
-      fileResume?.addEventListener('change', handleFile('resume'));
+      fileExp?.addEventListener('change', handleFiles('doc'));
+      fileResume?.addEventListener('change', handleFiles('resume'));
 
       const pasteTa = root.querySelector('#pf-paste-text');
-      pasteTa?.addEventListener('input', () => { paste.text = pasteTa.value; paste.fileName = ''; paste.fileMode = ''; });
+      pasteTa?.addEventListener('input', () => { paste.text = pasteTa.value; paste.fileName = ''; paste.fileMode = ''; paste.files = []; paste.batchNote = ''; });
       root.querySelector('#pf-parse')?.addEventListener('click', async (e) => {
         paste.text = pasteTa?.value ?? paste.text;
-        paste.fileName = ''; paste.fileMode = '';
+        paste.fileName = ''; paste.fileMode = ''; paste.files = []; paste.batchNote = '';
         await parseFrom('paste', e.currentTarget);
       });
 

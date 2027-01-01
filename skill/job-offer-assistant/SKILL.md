@@ -22,7 +22,7 @@ description: 求职工作台（Job Offer Assistant）的 Skill 版：在对话�
 
 ## 工作顺序（按用户当下需要跳步即可）
 
-1. **建档 W1**：`joa import-text <经历文档或简历 .docx/.txt/.md|-> --mode experiences|resume`
+1. **建档 W1**：`joa import-text <经历文档或简历 .docx/.txt/.md|-> [更多文档...] --mode experiences|resume`（多份经历文档可一起传入，一次解析成合并草稿）
    - 输出经历草稿、技能线索；简历模式（`--mode resume`）还给出姓名/学校/专业/毕业年份/年级/意向关键词草稿。
    - **必须让用户逐条确认后再入档**：`joa draft confirm <序号>`；不要的 `joa draft discard <序号>`。
    - 简历识别出的基本信息：先向用户核对，再 `joa draft confirm-profile` 写入；技能线索可用 `joa draft add-skill-keywords` 加到偏好关键词。
@@ -54,7 +54,7 @@ description: 求职工作台（Job Offer Assistant）的 Skill 版：在对话�
 | 状态 / 自检 | `joa status`、`joa help` |
 | 模型配置 | `joa config set --provider deepseek --api-key <Key>`（或 `--base-url <地址> --model <名称> --api-key <Key>`）、`joa config test` |
 | 基本信息和偏好 | `joa profile show`、`joa profile set --name ... --city 上海 --daily-min 250 --role-keywords ...` |
-| 上传建档 | `joa import-text <文件> --mode experiences`、`joa draft list / confirm <n> / discard <n> / confirm-profile / add-skill-keywords` |
+| 上传建档 | `joa import-text <文件> [更多文件...] --mode experiences`（多份经历文档会一次解析成合并草稿，合起来超 8000 字时按文档依次解析）、`joa draft list / confirm <n> / discard <n> / confirm-profile / add-skill-keywords` |
 | 能力 | `joa capabilities infer / list / confirm <id> / reject <id> / add --name ... / level <id> <级别>` |
 | 方向目标 | `joa direction propose [--rules] / list / set <id> <状态>`、`joa target set ... / show` |
 | 岗位 | `joa jobs search ...`、`joa job show <jobId> [--jd]`、`joa job add --file <文件> --title ...` |
