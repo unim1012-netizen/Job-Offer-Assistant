@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import zlib from 'node:zlib';
 import * as V from '../js/core/validators.js';
-import { extractDocxText, docxXmlToText, readTextFile, planDocBatches } from '../js/shared/fileText.js';
+import { extractDocxText, docxXmlToText, readTextFile, planDocBatches, mergeDuplicateExperiences, restoreMissingNumericLines } from '../js/shared/fileText.js';
+import { w1ExtractFromDocs } from '../js/core/workflows.js';
+import { validateW1Consolidate } from '../js/core/validators.js';
 
 /** 拼一个最小 zip（只含一个 word/document.xml），method: 0=存储 8=deflate */
 function makeDocx(xml, method = 8) {
@@ -82,7 +84,7 @@ const XML = `<?xml version="1.0"?><w:document><w:body>
 }
 console.log('fileImport.test.mjs ✓ 全部断言通过');
 
-// 批量经历文档：总长在上限内合成一批，超出则按文档分批，空白文档跳过
+// 批量经历文档：不再有 8000 字上限，所有文件合成一份完整材料一次解析
 {
   const small = planDocBatches([
     { name: 'A.docx', text: '经历一：校园活动策划，负责宣传与统计。' },
@@ -95,15 +97,92 @@ console.log('fileImport.test.mjs ✓ 全部断言通过');
   assert.equal(small.notice, '');
 
   const big = planDocBatches([
-    { name: 'A.docx', text: '甲'.repeat(6000) },
-    { name: 'B.txt', text: '乙'.repeat(6000), truncated: true, totalChars: 12000 },
+    { name: 'A.docx', text: '甲'.repeat(9000) },
+    { name: 'B.txt', text: '乙'.repeat(9000) },
     { name: 'C.txt', text: '   ' },
   ]);
   assert.equal(big.fileCount, 2);
-  assert.equal(big.batches.length, 2);
-  assert.equal(big.batches[0].text.length, 6000);
-  assert.equal(big.batches[1].text.length, 6000);
-  assert.ok(big.notice.includes('2 份文档') && big.notice.includes('分 2 次'));
+  assert.equal(big.batches.length, 1);
+  assert.ok(big.batches[0].text.length > 18000);
+  assert.equal(big.notice, '');
   assert.equal(planDocBatches([]).batches.length, 0);
-  console.log('fileImport.test.mjs ✓ 批量文档分批断言通过');
+  console.log('fileImport.test.mjs ✓ 批量文档不截断、不设 8000 上限断言通过');
+}
+
+// 超过 8000 字的文本文件也要完整读入，不截断
+{
+  const longText = '经历：' + '测'.repeat(12000);
+  const r = await readTextFile(new File([longText], '长文档.txt', { type: 'text/plain' }));
+  assert.equal(r.text.length, longText.length);
+  assert.equal(r.truncated, false);
+  assert.equal(r.totalChars, longText.length);
+}
+
+// 重复草稿合并：同一段经历的动作/结果取并集去重，不丢信息点
+{
+  const merged = mergeDuplicateExperiences([
+    { title: '校园二手交易小程序改版', org: '课程项目', role: '产品组长', start: '2025.03', actions: ['访谈 12 位同学', '写 6 页需求文档'], results: ['课程优秀项目'] },
+    { title: '校园二手交易小程序改版', org: '课程项目', end: '2025.06', actions: ['访谈 12 位同学', '整理 6 页需求文档', '做用户分群'], results: ['课程优秀项目', '校内 200 人使用'] },
+  ]);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].start, '2025.03');
+  assert.equal(merged[0].end, '2025.06');
+  assert.ok(merged[0].actions.includes('做用户分群'));
+  assert.ok(merged[0].actions.some((x) => x.includes('6 页需求文档')));
+  assert.equal(merged[0].actions.filter((x) => x === '访谈 12 位同学').length, 1);
+  assert.deepEqual(merged[0].results, ['课程优秀项目', '校内 200 人使用']);
+}
+
+// 整合校验与数字信息兜底：整合稿漏了数字，会把含该数字的原句补回
+{
+  const c = validateW1Consolidate({ mergedText: '整合后的内容', removed: ['重复条目'], notes: '已去重' });
+  assert.equal(c.removed.length, 1);
+  assert.throws(() => validateW1Consolidate({ mergedText: '' }), /没有返回整合后的材料/);
+  const fixed = restoreMissingNumericLines('2025 年完成项目，回收 86 份问卷。2025 年完成项目。', '完成项目');
+  assert.match(fixed, /86/);
+  assert.match(fixed, /2025/);
+  assert.equal(fixed.split('2025 年完成项目').length - 1, 1);
+}
+
+// 上传整合工作流：先整合去重再抽取，合并重复草稿，超 8000 字也能一次处理
+{
+  const calls = [];
+  const events = [];
+  const llm = {
+    chatJSON: async (system) => {
+      calls.push(system);
+      if (system.includes('信息整合助手')) {
+        return { mergedText: '校园二手交易小程序改版：访谈同学，写需求文档，做用户分群。市场调查大赛：回收 86 份问卷。', removed: ['重复的校园项目描述'], notes: '两处重复已合并' };
+      }
+      return {
+        experiences: [
+          { title: '校园二手交易小程序改版', org: '课程项目', actions: ['访谈 12 位同学', '写 6 页需求文档'], results: ['课程优秀项目'] },
+          { title: '校园二手交易小程序改版', org: '课程项目', actions: ['访谈 12 位同学', '做用户分群'], results: ['校内 200 人使用'] },
+          { title: '市场调查大赛', org: '校赛', actions: ['回收 86 份问卷', '主笔 18 页报告'], results: ['校赛二等奖'] },
+        ],
+        skills: ['Figma', 'Figma', '数据分析'],
+      };
+    },
+  };
+  const ctx = { repo: { listExperiences: async () => [], addEvent: async (...a) => events.push(a) }, llm };
+  const res = await w1ExtractFromDocs(ctx, { docs: [
+    { name: 'A.txt', text: '校园项目：访谈了 12 位同学，写了 6 页需求文档。' + '甲'.repeat(5000) },
+    { name: 'B.txt', text: '校园项目重复内容；市场调查大赛回收 86 份问卷。' + '乙'.repeat(5000) },
+  ] });
+  assert.equal(calls.length, 2);
+  assert.ok(calls[0].includes('信息整合助手'));
+  assert.ok(calls[1].includes('求职档案整理助手'));
+  assert.equal(res.fileCount, 2);
+  assert.equal(res.removed[0], '重复的校园项目描述');
+  assert.equal(res.originalChars > 10000, true);
+  assert.equal(res.experiences.length, 2);
+  const campus = res.experiences.find((x) => x.title === '校园二手交易小程序改版');
+  assert.equal(campus.actions.filter((x) => x === '访谈 12 位同学').length, 1);
+  assert.ok(campus.actions.includes('做用户分群'));
+  assert.ok(campus.results.includes('校内 200 人使用'));
+  assert.match(res.mergedText, /86/); // 模型整合稿没写 12/6/200 时由数字兜底补回
+  assert.match(res.mergedText, /12/);
+  assert.deepEqual(res.skills, ['Figma', '数据分析']);
+  assert.ok(events.some((e) => e[0] === 'capability_draft_created'));
+  console.log('fileImport.test.mjs ✓ 上传整合去重与工作流断言通过');
 }

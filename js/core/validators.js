@@ -17,8 +17,22 @@ const str = (v, max = 400) => (typeof v === 'string' ? v.trim().slice(0, max) : 
 const strArr = (v, maxItems = 8, maxLen = 200) => (Array.isArray(v) ? v.map((x) => str(typeof x === 'object' && x ? (x.text || x.q || x.name || JSON.stringify(x)) : x, maxLen)).filter(Boolean).slice(0, maxItems) : []);
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
+/* ---------------- W1 文件整合（先去重再抽取） ---------------- */
+export function validateW1Consolidate(raw) {
+  const o = obj(raw);
+  const mergedText = str(o.mergedText || o.text || o.merged, 500000);
+  if (!mergedText) throw new ValidationError('模型没有返回整合后的材料，请再试一次。');
+  const removed = strArr(o.removed, 30, 200);
+  const notes = str(o.notes, 400);
+  return { mergedText, removed, notes };
+}
+
 /* ---------------- W1 建档抽取 ---------------- */
-export function validateW1Extract(raw, { max = 6, mode = 'experiences' } = {}) {
+export function validateW1Extract(raw, {
+  max = 20, mode = 'experiences',
+  maxActions = 8, maxResults = 6, maxSkills = 16,
+  actionLen = 300, resultLen = 300,
+} = {}) {
   const o = obj(raw);
   const list = Array.isArray(o.experiences) ? o.experiences : [];
   const experiences = [];
@@ -27,8 +41,8 @@ export function validateW1Extract(raw, { max = 6, mode = 'experiences' } = {}) {
     const title = str(x.title || x.role || x.org || x.name, 80);
     const org = str(x.org || x.company || x.school, 80);
     if (!title && !org) continue;
-    const actions = strArr(x.actions || x.did, 6, 220);
-    const results = strArr(x.results || x.outcome, 4, 220);
+    const actions = strArr(x.actions || x.did, maxActions, actionLen);
+    const results = strArr(x.results || x.outcome, maxResults, resultLen);
     if (!actions.length) continue;
     experiences.push({
       title: title || org,
@@ -42,7 +56,7 @@ export function validateW1Extract(raw, { max = 6, mode = 'experiences' } = {}) {
     });
     if (experiences.length >= max) break;
   }
-  const skills = strArr(o.skills, 10, 40);
+  const skills = strArr(o.skills, maxSkills, 40);
   // 简历模式额外提取：基本信息与求职意向关键词
   const profile = {};
   if (mode === 'resume') {

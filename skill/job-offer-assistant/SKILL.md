@@ -18,11 +18,11 @@ description: 求职工作台（Job Offer Assistant）的 Skill 版：在对话�
    - 旧的 DeepSeek 模型名 `deepseek-chat` / `deepseek-reasoner` 已停用，填了会返回 404；Key 只存在本机 `config.json`（权限 600），不会写进导出包。
    - 也可以用环境变量 `JOA_BASE_URL`、`JOA_MODEL`、`JOA_API_KEY`（优先级高于配置文件）。
    - 测连通：`joa config test`。
-3. 数据默认放在 `~/.job-offer-assistant/`：`data.json` 是档案，`config.json` 是模型配置，`drafts.json` 是待确认草稿，`exports/` 是导出目录。可用 `JOA_HOME` 改位置。
+3. 数据默认放在 `~/.job-offer-assistant/`：`data.json` 是档案，`config.json` 是模型配置，`drafts.json` 是待确认草稿，`uploads.json` 是已上传的经历文档列表（后续上传会追加，不覆盖前面的文件），`exports/` 是导出目录。可用 `JOA_HOME` 改位置。
 
 ## 工作顺序（按用户当下需要跳步即可）
 
-1. **建档 W1**：`joa import-text <经历文档或简历 .docx/.txt/.md|-> [更多文档...] --mode experiences|resume`（多份经历文档可一起传入，一次解析成合并草稿）
+1. **建档 W1**：`joa import-text <经历文档或简历 .docx/.txt/.md|-> [更多文档...] --mode experiences|resume [--reset]`（可一次传多份，也可分多次运行追加，不覆盖之前已上传的文件；不设 8000 字上限，会先把全部文档整合去重、保留全部信息点，再抽取成经历草稿；`--reset` 可清空已上传列表）
    - 输出经历草稿、技能线索；简历模式（`--mode resume`）还给出姓名/学校/专业/毕业年份/年级/意向关键词草稿。
    - **必须让用户逐条确认后再入档**：`joa draft confirm <序号>`；不要的 `joa draft discard <序号>`。
    - 简历识别出的基本信息：先向用户核对，再 `joa draft confirm-profile` 写入；技能线索可用 `joa draft add-skill-keywords` 加到偏好关键词。
@@ -54,7 +54,7 @@ description: 求职工作台（Job Offer Assistant）的 Skill 版：在对话�
 | 状态 / 自检 | `joa status`、`joa help` |
 | 模型配置 | `joa config set --provider deepseek --api-key <Key>`（或 `--base-url <地址> --model <名称> --api-key <Key>`）、`joa config test` |
 | 基本信息和偏好 | `joa profile show`、`joa profile set --name ... --city 上海 --daily-min 250 --role-keywords ...` |
-| 上传建档 | `joa import-text <文件> [更多文件...] --mode experiences`（多份经历文档会一次解析成合并草稿，合起来超 8000 字时按文档依次解析）、`joa draft list / confirm <n> / discard <n> / confirm-profile / add-skill-keywords` |
+| 上传建档 | `joa import-text <文件> [更多文件...] --mode experiences [--reset]`（不设字数上限；多次运行追加文档，不覆盖前面的文件；先整合去重再解析）、`joa draft list / confirm <n> / discard <n> / confirm-profile / add-skill-keywords` |
 | 能力 | `joa capabilities infer / list / confirm <id> / reject <id> / add --name ... / level <id> <级别>` |
 | 方向目标 | `joa direction propose [--rules] / list / set <id> <状态>`、`joa target set ... / show` |
 | 岗位 | `joa jobs search ...`、`joa job show <jobId> [--jd]`、`joa job add --file <文件> --title ...` |

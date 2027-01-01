@@ -27,7 +27,7 @@ const { LlmClient } = await load('llm/client.js');
 const { AppError, friendlyError } = await load('llm/errors.js');
 const { BaseRepo } = await load('store/repo.js');
 const C = await load('shared/constants.js');
-const { readTextFile, planDocBatches } = await load('shared/fileText.js');
+const { readTextFile } = await load('shared/fileText.js');
 let providerList = [];
 try { providerList = (await load('llm/providers.js')).PROVIDERS; } catch { providerList = []; }
 const { nid, nowIso, uniq } = await load('shared/util.js');
@@ -36,6 +36,7 @@ const HOME = process.env.JOA_HOME ? path.resolve(process.env.JOA_HOME) : path.jo
 const DATA_FILE = path.join(HOME, 'data.json');
 const CONFIG_FILE = path.join(HOME, 'config.json');
 const DRAFTS_FILE = path.join(HOME, 'drafts.json');
+const UPLOADS_FILE = path.join(HOME, 'uploads.json');
 
 function snapshotPath() {
   const cands = [
@@ -139,6 +140,8 @@ function requireLlm(llm) {
 /* ---------------- 草稿暂存（上传/粘贴文本后，等待逐条确认） ---------------- */
 function readDrafts() { try { return JSON.parse(fs.readFileSync(DRAFTS_FILE, 'utf8')); } catch { return null; } }
 function writeDrafts(d) { fs.mkdirSync(HOME, { recursive: true }); fs.writeFileSync(DRAFTS_FILE, JSON.stringify(d, null, 2)); }
+function readUploads() { try { const a = JSON.parse(fs.readFileSync(UPLOADS_FILE, 'utf8')); return Array.isArray(a) ? a : []; } catch { return []; } }
+function writeUploads(a) { fs.mkdirSync(HOME, { recursive: true }); fs.writeFileSync(UPLOADS_FILE, JSON.stringify(a, null, 2)); }
 
 async function readAnyFile(filePath) {
   if (filePath === '-') {
@@ -191,7 +194,7 @@ const commands = {
         配置: 'config set [--provider deepseek --api-key <Key>] | config set --base-url <接口地址> --model <模型名> --api-key <Key> | config show | config test',
         状态: 'status',
         档案: 'profile show|set',
-        上传建档: 'import-text <文件|-> [更多文件...] [--mode experiences|resume]（支持多个文档批量解析）；draft list | draft confirm <序号> | draft confirm-profile | draft discard <序号>',
+        上传建档: 'import-text <文件|-> [更多文件...] [--mode experiences|resume] [--reset]（多次运行会追加文档、先整合去重再解析，不覆盖已上传文件）；draft list | draft confirm <序号> | draft confirm-profile | draft discard <序号>',
         能力: 'capabilities infer | list | confirm <id> [--level 了解|能上手|熟练|能教别人] | reject <id> | add --name <能力> [--level 能上手] | level <id> <级别>',
         方向与目标: 'direction propose [--rules] | direction list | direction set <id> interested|dismissed | target set --title <方向> --keywords <a,b> [偏好参数] | target show',
         岗位: 'jobs search [--q 关键词] [--city 城市] [--daily-min 250] [--intern-only] [--limit 10] | job show <jobId> [--jd] | job add --file <jd文件> --title <名称> [...]',
@@ -289,56 +292,53 @@ const commands = {
 
   async 'import-text'(pos, opt) {
     const targets = pos.slice(1);
-    if (!targets.length) throw new AppError('E_USAGE', '用法：joa import-text <经历文档或简历(.docx/.txt/.md)|-> [更多文档...] [--mode experiences|resume]');
+    if (!targets.length) throw new AppError('E_USAGE', '用法：joa import-text <经历文档或简历(.docx/.txt/.md)|-> [更多文档...] [--mode experiences|resume] [--reset]（多次运行会追加文档，不会覆盖之前上传的文件；--reset 先清空已上传列表）');
     const mode = opt.mode === 'resume' || opt.resume === true ? 'resume' : 'experiences';
     const { ctx, llm } = await openCtx();
     requireLlm(llm);
-    const docs = [];
+    const newDocs = [];
     for (const target of targets) {
       const r = await readAnyFile(target);
       if (!r.text.trim()) {
         if (targets.length === 1) throw new AppError('E_SCHEMA', '这个文件里没有读到文字。');
         continue;
       }
-      docs.push({ name: target === '-' ? '（粘贴文本）' : path.basename(target), ...r });
+      newDocs.push({ name: target === '-' ? '（粘贴文本）' : path.basename(target), text: r.text, chars: r.text.length });
     }
-    if (!docs.length) throw new AppError('E_SCHEMA', '这些文件里都没有读到文字。');
-    const plan = planDocBatches(docs);
-    const merged = { experiences: [], skills: [], profile: {}, roleKeywords: [] };
-    let okBatches = 0; let lastErr = null;
-    for (const batch of plan.batches) {
-      try {
-        const res = await wf.w1Extract(ctx, { text: batch.text, source: 'doc_upload', mode });
-        merged.experiences.push(...(res.experiences || []));
-        merged.skills.push(...(res.skills || []));
-        if (mode === 'resume') {
-          Object.assign(merged.profile, res.profile || {});
-          merged.roleKeywords.push(...(res.roleKeywords || []));
-        }
-        okBatches += 1;
-      } catch (err) { lastErr = err; }
+    if (!newDocs.length) throw new AppError('E_SCHEMA', '这些文件里都没有读到文字。');
+    const prev = opt.reset === true ? [] : readUploads();
+    const added = [];
+    for (const d of newDocs) {
+      if (prev.some((x) => x.name === d.name && x.text === d.text) || added.some((x) => x.name === d.name && x.text === d.text)) continue;
+      added.push(d);
     }
-    if (!okBatches) throw lastErr || new AppError('E_ERROR', '解析没有成功。');
-    const names = docs.map((d) => d.name);
+    const docs = [...prev, ...added];
+    writeUploads(docs);
+    const res = await wf.w1ExtractFromDocs(ctx, { docs: docs.map((d) => ({ name: d.name, text: d.text })), source: 'doc_upload', mode });
     const drafts = {
-      createdAt: nowIso(), fileName: names.join('、'), mode,
-      truncated: docs.some((d) => d.truncated), totalChars: docs.reduce((n, d) => n + d.text.length, 0),
-      files: docs.map((d) => ({ name: d.name, chars: d.text.length, truncated: !!d.truncated })),
-      batchNote: plan.notice,
-      experiences: merged.experiences.map((e) => ({ experience: e, status: 'pending' })),
-      skills: uniq(merged.skills).slice(0, 12),
-      profileDraft: mode === 'resume' && (Object.keys(merged.profile).length || merged.roleKeywords.length)
-        ? { profile: merged.profile, roleKeywords: uniq(merged.roleKeywords).slice(0, 3), status: 'pending' }
+      createdAt: nowIso(), fileName: docs.map((d) => d.name).join('、'), mode,
+      totalChars: docs.reduce((n, d) => n + d.text.length, 0),
+      files: docs.map((d) => ({ name: d.name, chars: d.text.length })),
+      consolidated: {
+        originalChars: res.originalChars, mergedChars: res.mergedChars,
+        removed: res.removed || [], notes: res.consolidateNotes || '', mergedText: res.mergedText || '',
+      },
+      experiences: (res.experiences || []).map((e) => ({ experience: e, status: 'pending' })),
+      skills: uniq(res.skills || []).slice(0, 24),
+      profileDraft: mode === 'resume' && (Object.keys(res.profile || {}).length || (res.roleKeywords || []).length)
+        ? { profile: res.profile || {}, roleKeywords: uniq(res.roleKeywords || []).slice(0, 3), status: 'pending' }
         : null,
     };
     writeDrafts(drafts);
     out({
-      ok: true, mode, files: drafts.files, fileName: drafts.fileName, notice: plan.notice,
-      parsedBatches: okBatches, totalBatches: plan.batches.length,
+      ok: true, mode, files: drafts.files, fileName: drafts.fileName,
+      added: added.map((d) => d.name), notice: added.length < newDocs.length ? '有重复文件已跳过，未重复添加。' : '',
+      consolidate: { originalChars: res.originalChars, mergedChars: res.mergedChars, removed: drafts.consolidated.removed, notes: drafts.consolidated.notes },
+      mergedText: res.mergedText,
       experiences: drafts.experiences.map((d, i) => ({ index: i, status: d.status, experience: d.experience })),
       skills: drafts.skills,
       profileDraft: drafts.profileDraft,
-      next: '逐条核对后运行：`joa draft confirm <序号>` 入档；简历识别出的基本信息用 `joa draft confirm-profile` 写入；并可用 `joa draft add-skill-keywords` 把技能线索加到偏好关键词。',
+      next: '逐条核对后运行：`joa draft confirm <序号>` 入档；简历识别出的基本信息用 `joa draft confirm-profile` 写入；并可用 `joa draft add-skill-keywords` 把技能线索加到偏好关键词。如需清空已上传列表重来，加 --reset。',
     });
   },
 
@@ -689,6 +689,7 @@ const commands = {
     const { ctx } = await openCtx();
     await wf.clearAllData(ctx);
     try { fs.unlinkSync(DRAFTS_FILE); } catch { /* ignore */ }
+    try { fs.unlinkSync(UPLOADS_FILE); } catch { /* ignore */ }
     out({ ok: true, cleared: true, note: '档案数据已清空（模型配置保留）。' });
   },
 };

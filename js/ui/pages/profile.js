@@ -3,24 +3,42 @@ import { esc, toast, openModal, confirmDialog, setBusy } from '../dom.js';
 import { friendlyError } from '../../llm/errors.js';
 import { profileCompleteness } from '../../core/rules.js';
 import { capabilityRow, emptyState, buildIndex } from '../components.js';
-import { w1Extract, w1ConfirmDraft, w2Capabilities, confirmCapability, updateCapabilityLevel } from '../../core/workflows.js';
+import { w1Extract, w1ExtractFromDocs, w1ConfirmDraft, w2Capabilities, confirmCapability, updateCapabilityLevel } from '../../core/workflows.js';
 import { CAP_LEVELS, WORK_TYPES, COPY } from '../../shared/constants.js';
 import { nid, nowIso, uniq, fmtDateTime } from '../../shared/util.js';
-import { readTextFile, ACCEPT_ATTR, planDocBatches } from '../../shared/fileText.js';
+import { readTextFile, ACCEPT_ATTR } from '../../shared/fileText.js';
 
 const paste = {
   text: '', drafts: null, skills: [], busy: false,
-  fileName: '', fileMode: '', parsing: false,
-  files: [], batchNote: '', // 本次批量上传的文件摘要与超长分批提示
+  parsing: false, phase: '',
+  docs: [], // 已上传的经历文档：后续上传只追加，不覆盖前面的文件
+  stale: false, // 上传了新文档但还没重新整合解析
+  consolidated: null, // 预处理结果：{ text, removed, notes, originalChars, mergedChars, fileCount }
   profileDraft: null, // 简历识别到的基本信息：{ profile:{...}, roleKeywords:[], status:'pending'|'saved'|'discarded' }
 };
 
-function pasteFileNotice() {
-  if (!paste.files?.length) return '';
-  const names = paste.files.map((f) => f.name);
-  const label = names.length > 3 ? `${names.slice(0, 3).join('、')} 等 ${names.length} 份` : names.join('、');
-  const total = paste.files.reduce((n, f) => n + (f.chars || 0), 0);
-  return `${paste.fileMode === 'resume' ? '简历' : '经历文档'}：<b>${esc(label)}</b>（${total} 字）${paste.batchNote ? ` · ${esc(paste.batchNote)}` : ''}${paste.parsing ? ' · 正在解析，约 10–30 秒…' : ''}`;
+function docListHtml() {
+  if (!paste.docs.length) return '';
+  const total = paste.docs.reduce((n, d) => n + (d.chars || 0), 0);
+  const next = paste.docs.length + 1;
+  return `<div class="note-box small" style="margin-top:10px" id="pf-doc-list">
+    <div><b>已上传 ${paste.docs.length} 份经历文档</b>（共 ${total} 字）</div>
+    <div class="muted" style="margin-top:4px">想再传第 ${next} 份？直接点上面的「继续上传经历文档」，新文件会追加到这个列表里，<b>不会覆盖前面已上传的文件</b>。全部传好后点「整合去重并解析」。</div>
+    <ul style="margin:6px 0 0;padding-left:18px">${paste.docs.map((d, i) => `<li>${esc(d.name)}（${d.chars} 字） <button class="btn btn-quiet btn-sm" type="button" data-doc-remove="${i}">移出列表</button></li>`).join('')}</ul>
+    ${paste.parsing ? `<div style="margin-top:6px">${paste.phase === 'consolidate' ? `正在整合 ${paste.docs.length} 份文档、合并重复内容并保留全部信息点…` : '正在把整合后的材料整理成经历草稿…'}</div>` : ''}
+    ${paste.stale && !paste.parsing ? `<div style="margin-top:6px"><b>已新增文档：</b>点下方「重新整合去重并解析」，会按全部 ${paste.docs.length} 份文档重新整合并更新草稿；前面已上传的文件不会被覆盖。</div>` : ''}
+  </div>`;
+}
+
+function consolidateHtml() {
+  const c = paste.consolidated;
+  if (!c) return '';
+  const diff = Math.max(0, (c.originalChars || 0) - (c.mergedChars || 0));
+  return `<div class="note-box small" style="margin-bottom:10px" id="pf-consolidate-box">
+    <div><b>预处理完成：</b>已先整合 ${c.fileCount || paste.docs.length} 份文档、剔除重复内容（整合前 ${c.originalChars || 0} 字 → 去重后 ${c.mergedChars || 0} 字${diff ? `，减少 ${diff} 字重复` : ''}），保留全部信息点后，再在下面列出草稿供你逐条选择。</div>
+    ${(c.removed || []).length ? `<div style="margin-top:4px"><b>已合并/剔除的重复内容：</b>${c.removed.map(esc).join('；')}</div>` : '<div class="muted" style="margin-top:4px">没有发现需要合并的重复内容。</div>'}
+    <details style="margin-top:6px"><summary style="cursor:pointer">查看整合后的材料</summary><div class="quote" style="white-space:pre-wrap;max-height:260px;overflow:auto;margin-top:6px">${esc(c.text || '')}</div></details>
+  </div>`;
 }
 
 const PROFILE_EVENTS = {
@@ -48,15 +66,16 @@ function profileDraftHtml(pd) {
 }
 
 function pasteResultHtml() {
-  const has = paste.profileDraft || paste.drafts;
+  const has = paste.consolidated || paste.profileDraft || paste.drafts;
   if (!has) return '';
+  const merged = consolidateHtml();
   const prof = paste.profileDraft ? profileDraftHtml(paste.profileDraft) : '';
   const exps = paste.drafts ? paste.drafts.map((d, i) => draftCardHtml(i, d)).join('') : '';
   const skills = paste.skills.length
     ? `<div class="draft-foot" style="margin-top:8px">${paste.skills.map((s) => `<span class="tag">${esc(s)}</span>`).join('')}
         <button class="btn btn-ghost btn-sm" type="button" id="pf-add-skill-kws">把这些线索加到偏好关键词</button></div>`
     : '';
-  return prof + exps + skills;
+  return merged + prof + exps + skills;
 }
 
 function draftCardHtml(i, d) {
@@ -176,18 +195,22 @@ export async function render(_params, App) {
 
   ${readOnly ? '' : `<div class="card">
     <h2>上传文档 / 简历，或粘贴文字建档</h2>
-    <p class="hint">三种方式任选一种：有<b>整理好的经历文档</b>就上传文档（<b>支持一次选多份，批量上传后一次性解析成草稿</b>）；有<b>现成的简历</b>就上传简历（会同时识别基本信息、经历和技能线索）；也可以直接粘贴文字。解析结果先变成草稿，<b>每条都要你点「确认入档」才会写进档案</b>。</p>
+    <p class="hint">有<b>整理好的经历文档</b>时按三步来：① 点「上传经历文档」选第 1 份（一次可以多选几份）；② 传完后下面会出现「已上传」列表，再点「继续上传经历文档」加第 2 份、第 3 份，<b>新文件会追加到列表里，不会覆盖前面已上传的文件</b>；③ 全部传好后点「整合去重并解析」，系统会先把重复内容整合剔除、保留全部信息点，再在下面列出草稿供你逐条选择。有<b>现成的简历</b>就点「上传简历，自动识别」（会同时识别基本信息、经历和技能线索）；也可以直接粘贴文字。所有草稿都要你点「确认入档」才会写进档案。</p>
     <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
       <input type="file" id="pf-file-exp" accept="${ACCEPT_ATTR}" multiple hidden>
       <input type="file" id="pf-file-resume" accept="${ACCEPT_ATTR}" hidden>
-      <button class="btn" id="pf-upload-exp" type="button" ${App.llm.configured && !paste.parsing ? '' : 'disabled'}><span class="spinner"></span><span class="btn-label">上传经历文档（可多选，.docx / .txt / .md）</span></button>
+      <button class="btn" id="pf-upload-exp" type="button" ${App.llm.configured && !paste.parsing ? '' : 'disabled'}><span class="spinner"></span><span class="btn-label">${paste.docs.length ? `继续上传经历文档（第 ${paste.docs.length + 1} 份，可多选）` : '上传经历文档（可多选，.docx / .txt / .md）'}</span></button>
       <button class="btn" id="pf-upload-resume" type="button" ${App.llm.configured && !paste.parsing ? '' : 'disabled'}><span class="spinner"></span><span class="btn-label">上传简历，自动识别（.docx / .txt / .md）</span></button>
     </div>
-    <div class="small muted" style="margin-top:8px">文件内容只在这台浏览器里读取，点解析时才会发给你配置的模型服务商（用你的 Key）。经历文档可一次选多份：几份合起来不超过 8000 字时一次解析；超过时会按文档依次解析再合并草稿，不会漏掉后面的文件。旧版 .doc 和 PDF 请先另存为 Word（.docx）或 .txt 再上传，或者直接复制文字粘贴到下面。${App.llm.configured ? '' : ' 需要先在「设置与数据」配置模型 Key 才能解析。'}</div>
-    ${pasteFileNotice() ? `<div class="note-box small" style="margin-top:10px">已读取 ${pasteFileNotice()}</div>` : ''}
+    <div class="small muted" style="margin-top:8px">文件内容只在这台浏览器里读取，点解析时才会发给你配置的模型服务商（用你的 Key）。经历文档不设字数上限，也不会分批截断；可以分多次上传，每次都会追加到已上传列表，不会覆盖之前的文件。旧版 .doc 和 PDF 请先另存为 Word（.docx）或 .txt 再上传，或者直接复制文字粘贴到下面。${App.llm.configured ? '' : ' 需要先在「设置与数据」配置模型 Key 才能解析。'}</div>
+    ${docListHtml()}
+    <div class="row" style="margin-top:10px">
+      <button class="btn btn-primary ${paste.parsing && paste.phase ? 'loading' : ''}" id="pf-parse-docs" type="button" ${App.llm.configured && !paste.parsing && paste.docs.length ? '' : 'disabled'}><span class="spinner"></span><span class="btn-label">${paste.docs.length ? `整合去重并解析（${paste.docs.length} 份文档，共 ${paste.docs.reduce((n, d) => n + (d.chars || 0), 0)} 字）` : '整合去重并解析'}</span></button>
+      <span class="small muted">${paste.docs.length ? '先整合重复内容，再生成草稿；不会覆盖已上传的文件。' : '先上传经历文档，按钮会亮起。'}</span>
+    </div>
     <div class="divider"></div>
     <div class="field span-2"><label>或者直接粘贴文字</label>
-      <textarea id="pf-paste-text" rows="4" placeholder="例如：2025 年我参加了学校的创新创业项目，做校园二手交易小程序改版。我访谈了 12 位同学……" ${App.llm.configured && !paste.parsing ? '' : 'disabled'}>${esc(paste.files?.length ? '' : (paste.fileName ? '' : paste.text))}</textarea></div>
+      <textarea id="pf-paste-text" rows="4" placeholder="例如：2025 年我参加了学校的创新创业项目，做校园二手交易小程序改版。我访谈了 12 位同学……" ${App.llm.configured && !paste.parsing ? '' : 'disabled'}>${esc(paste.text)}</textarea></div>
     <div class="row" style="margin-top:10px">
       <button class="btn btn-ghost" id="pf-parse" type="button" ${App.llm.configured && !paste.parsing ? '' : 'disabled'}><span class="spinner"></span><span class="btn-label">把粘贴的文字解析成经历草稿</span></button>
       <span class="small muted">${App.llm.configured ? '只整理成草稿，确认后才入档。' : '需要先在「设置与数据」配置模型 Key；也可以直接点「手动新增经历」或让建档 Agent 陪你聊。'}</span>
@@ -293,7 +316,7 @@ export async function render(_params, App) {
         } catch (err) { toast(friendlyError(err), 'err'); setBusy(b, false); }
       });
 
-      // 上传文档 / 简历 与 粘贴解析（W1）
+      // 粘贴文字解析（W1）
       const parseFrom = async (mode, btn) => {
         if (paste.parsing) return;
         if (!App.requireModel()) return;
@@ -302,15 +325,18 @@ export async function render(_params, App) {
         if (!(await App.ensureConsent())) return;
         if (btn) setBusy(btn, true);
         paste.parsing = true;
+        paste.phase = 'extract';
         App.rerender();
         try {
           const drafts = await w1Extract(App.ctx, {
             text,
-            source: mode === 'resume' ? 'resume_upload' : (mode === 'doc' ? 'doc_upload' : 'paste'),
+            source: mode === 'resume' ? 'resume_upload' : 'paste',
             mode: mode === 'resume' ? 'resume' : 'experiences',
           });
           paste.drafts = drafts.experiences.map((x, i) => ({ key: `p${i}`, experience: { ...x }, status: 'pending' }));
           paste.skills = drafts.skills;
+          paste.consolidated = null;
+          paste.stale = false;
           paste.profileDraft = (mode === 'resume' && ((drafts.profile && Object.keys(drafts.profile).length) || (drafts.roleKeywords || []).length))
             ? { profile: drafts.profile || {}, roleKeywords: drafts.roleKeywords || [], status: 'pending' }
             : null;
@@ -318,68 +344,89 @@ export async function render(_params, App) {
           else if (!drafts.experiences.length) toast('没有整理出可入档的经历，但记下了技能线索。', 'warn');
           paste.text = '';
           paste.parsing = false;
+          paste.phase = '';
           App.rerender();
         } catch (err) {
           paste.parsing = false;
+          paste.phase = '';
           toast(friendlyError(err), 'err');
           App.rerender();
         }
       };
 
-      // 批量文档解析：按总字数是合成一批还是逐份解析
-      const parseDocs = async (mode, docs, btn) => {
+      // 简历上传：单份解析，识别基本信息和经历
+      const parseResumeDoc = async (doc, btn) => {
         if (paste.parsing) return;
         if (!App.requireModel()) return;
         if (!(await App.ensureConsent())) return;
         if (btn) setBusy(btn, true);
-        const plan = planDocBatches(docs);
-        const source = mode === 'resume' ? 'resume_upload' : 'doc_upload';
-        paste.files = docs.map((d) => ({ name: d.name, chars: d.text.length, truncated: !!d.truncated }));
-        paste.batchNote = plan.notice;
-        paste.fileName = docs.map((d) => d.name).join('、');
-        paste.fileMode = mode;
-        paste.text = '';
-        paste.drafts = null; paste.skills = []; paste.profileDraft = null;
         paste.parsing = true;
+        paste.phase = 'extract';
         App.rerender();
-        let lastErr = null;
         try {
-          const merged = { experiences: [], skills: [], profile: {}, roleKeywords: [] };
-          let okBatches = 0;
-          for (const batch of plan.batches) {
-            try {
-              const drafts = await w1Extract(App.ctx, { text: batch.text, source, mode: mode === 'resume' ? 'resume' : 'experiences' });
-              merged.experiences.push(...(drafts.experiences || []));
-              merged.skills.push(...(drafts.skills || []));
-              if (mode === 'resume') {
-                Object.assign(merged.profile, drafts.profile || {});
-                merged.roleKeywords.push(...(drafts.roleKeywords || []));
-              }
-              okBatches += 1;
-            } catch (err) { lastErr = err; }
-          }
-          if (!okBatches) throw lastErr || new Error('解析没有成功。');
-          paste.drafts = merged.experiences.map((x, i) => ({ key: `p${i}`, experience: { ...x }, status: 'pending' }));
-          paste.skills = uniq(merged.skills).slice(0, 12);
-          paste.profileDraft = (mode === 'resume' && (Object.keys(merged.profile).length || merged.roleKeywords.length))
-            ? { profile: merged.profile, roleKeywords: uniq(merged.roleKeywords).slice(0, 3), status: 'pending' }
+          const drafts = await w1Extract(App.ctx, { text: doc.text, source: 'resume_upload', mode: 'resume' });
+          paste.drafts = drafts.experiences.map((x, i) => ({ key: `p${i}`, experience: { ...x }, status: 'pending' }));
+          paste.skills = drafts.skills;
+          paste.consolidated = null;
+          paste.stale = false;
+          paste.profileDraft = ((drafts.profile && Object.keys(drafts.profile).length) || (drafts.roleKeywords || []).length)
+            ? { profile: drafts.profile || {}, roleKeywords: drafts.roleKeywords || [], status: 'pending' }
             : null;
-          if (plan.batches.length > 1) {
-            toast(okBatches === plan.batches.length
-              ? `已解析 ${plan.batches.length} 份文档，合并成 ${paste.drafts.length} 条经历草稿，逐条确认后入档`
-              : `解析完成 ${okBatches}/${plan.batches.length} 份文档，合并成 ${paste.drafts.length} 条经历草稿`, okBatches === plan.batches.length ? 'ok' : 'warn');
-          } else if (!merged.experiences.length && mode === 'resume' && paste.profileDraft) toast('没有识别到经历草稿，但提取到了基本信息，确认后可写入档案。', 'warn');
-          else if (!merged.experiences.length) toast('没有整理出可入档的经历，但记下了技能线索。', 'warn');
+          if (!drafts.experiences.length && paste.profileDraft) toast('没有识别到经历草稿，但提取到了基本信息，确认后可写入档案。', 'warn');
+          else if (!drafts.experiences.length) toast('没有整理出可入档的经历，但记下了技能线索。', 'warn');
           paste.parsing = false;
+          paste.phase = '';
           App.rerender();
         } catch (err) {
           paste.parsing = false;
-          toast(friendlyError(lastErr || err), 'err');
+          paste.phase = '';
+          toast(friendlyError(err), 'err');
           App.rerender();
         }
       };
 
-      const handleFiles = (mode) => async (e) => {
+      // 上传的经历文档：先把全部已上传文档整合去重，再抽取成经历草稿
+      const parseUploadedDocs = async () => {
+        if (paste.parsing) return;
+        if (!App.requireModel()) return;
+        if (!paste.docs.length) { toast('先上传至少一份经历文档。', 'warn'); return; }
+        if (!(await App.ensureConsent())) return;
+        const docs = paste.docs.map((d) => ({ name: d.name, text: d.text }));
+        const prevSaved = new Map((paste.drafts || []).filter((d) => d.status === 'saved').map((d) => [`${d.experience.title}|${d.experience.org || ''}`, true]));
+        paste.parsing = true;
+        paste.phase = 'consolidate';
+        paste.stale = false;
+        App.rerender();
+        try {
+          const res = await w1ExtractFromDocs(App.ctx, {
+            docs, source: 'doc_upload', mode: 'experiences',
+            onPhase: async (phase) => { paste.phase = phase; App.rerender(); },
+          });
+          paste.drafts = (res.experiences || []).map((x, i) => ({
+            key: `p${i}`, experience: { ...x },
+            status: prevSaved.has(`${x.title}|${x.org || ''}`) ? 'saved' : 'pending',
+          }));
+          paste.skills = res.skills || [];
+          paste.profileDraft = null;
+          paste.consolidated = {
+            text: res.mergedText || '', removed: res.removed || [], notes: res.consolidateNotes || '',
+            originalChars: res.originalChars || 0, mergedChars: res.mergedChars || 0, fileCount: res.fileCount || docs.length,
+          };
+          paste.parsing = false;
+          paste.phase = '';
+          if (!paste.drafts.length) toast('没有整理出可入档的经历，但记下了技能线索。', 'warn');
+          else toast(`已整合 ${docs.length} 份文档并去重，生成 ${paste.drafts.length} 条经历草稿，逐条确认后入档`, 'ok');
+          App.rerender();
+        } catch (err) {
+          paste.parsing = false;
+          paste.phase = '';
+          toast(friendlyError(err), 'err');
+          App.rerender();
+        }
+      };
+
+      // 选择经历文档：只追加到已上传列表，不覆盖前面已上传的文件
+      const handleDocFiles = async (e) => {
         const files = [...(e.target.files || [])];
         e.target.value = '';
         if (!files.length) return;
@@ -387,34 +434,67 @@ export async function render(_params, App) {
         if (!App.requireModel()) return;
         if (paste.parsing) return;
         try {
-          const docs = [];
+          const added = [];
           for (const f of files) {
             try {
               const r = await readTextFile(f);
               if (!r.text.trim()) { toast(`${f.name} 里没有读到文字，已跳过。`, 'warn'); continue; }
-              docs.push({ name: f.name, ...r });
+              const dup = paste.docs.some((d) => d.name === f.name && d.text === r.text);
+              if (dup) { toast(`${f.name} 已经在已上传列表里了，没有重复添加。`, 'warn'); continue; }
+              added.push({ name: f.name, text: r.text, chars: r.text.length });
             } catch (err) {
               toast(`${f.name}：${err?.message || friendlyError(err)}`, 'err');
             }
           }
-          if (!docs.length) return;
-          await parseDocs(mode, docs, e.target.closest('.card')?.querySelector(`#pf-upload-${mode === 'resume' ? 'resume' : 'exp'}`));
+          if (!added.length) return;
+          paste.docs.push(...added);
+          if (paste.drafts || paste.consolidated) paste.stale = true;
+          toast(`已追加 ${added.length} 份文档，当前共 ${paste.docs.length} 份。可继续上传第 ${paste.docs.length + 1} 份，或点「整合去重并解析」。`, 'ok');
+          App.rerender();
         } catch (err) {
           toast(err?.message || friendlyError(err), 'err');
         }
       };
+
+      // 选择简历：单份上传并立即识别
+      const handleResumeFile = async (e) => {
+        const files = [...(e.target.files || [])];
+        e.target.value = '';
+        if (!files.length) return;
+        if (!App.requirePersonal()) return;
+        if (!App.requireModel()) return;
+        if (paste.parsing) return;
+        try {
+          const f = files[0];
+          const r = await readTextFile(f);
+          if (!r.text.trim()) { toast(`${f.name} 里没有读到文字，已跳过。`, 'warn'); return; }
+          await parseResumeDoc({ name: f.name, text: r.text, chars: r.text.length }, e.target.closest('.card')?.querySelector('#pf-upload-resume'));
+        } catch (err) {
+          toast(`${files[0]?.name || '文件'}：${err?.message || friendlyError(err)}`, 'err');
+        }
+      };
+
       const fileExp = root.querySelector('#pf-file-exp');
       const fileResume = root.querySelector('#pf-file-resume');
       root.querySelector('#pf-upload-exp')?.addEventListener('click', () => { if (!App.requirePersonal()) return; fileExp.value = ''; fileExp.click(); });
       root.querySelector('#pf-upload-resume')?.addEventListener('click', () => { if (!App.requirePersonal()) return; fileResume.value = ''; fileResume.click(); });
-      fileExp?.addEventListener('change', handleFiles('doc'));
-      fileResume?.addEventListener('change', handleFiles('resume'));
+      fileExp?.addEventListener('change', handleDocFiles);
+      fileResume?.addEventListener('change', handleResumeFile);
+      root.querySelector('#pf-parse-docs')?.addEventListener('click', parseUploadedDocs);
+      root.querySelectorAll('[data-doc-remove]').forEach((btn) => btn.addEventListener('click', () => {
+        if (paste.parsing) return;
+        const i = Number(btn.dataset.docRemove);
+        if (!Number.isInteger(i) || !paste.docs[i]) return;
+        paste.docs.splice(i, 1);
+        if (paste.docs.length) paste.stale = !!(paste.drafts || paste.consolidated);
+        else { paste.stale = false; paste.consolidated = null; }
+        App.rerender();
+      }));
 
       const pasteTa = root.querySelector('#pf-paste-text');
-      pasteTa?.addEventListener('input', () => { paste.text = pasteTa.value; paste.fileName = ''; paste.fileMode = ''; paste.files = []; paste.batchNote = ''; });
+      pasteTa?.addEventListener('input', () => { paste.text = pasteTa.value; });
       root.querySelector('#pf-parse')?.addEventListener('click', async (e) => {
         paste.text = pasteTa?.value ?? paste.text;
-        paste.fileName = ''; paste.fileMode = ''; paste.files = []; paste.batchNote = '';
         await parseFrom('paste', e.currentTarget);
       });
 

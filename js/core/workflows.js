@@ -4,6 +4,7 @@ import { AppError } from '../llm/errors.js';
 import * as V from './validators.js';
 import { computeVerdict, summarizeMatch, isHardRequirement } from './rules.js';
 import { nid, nowIso, uniq } from '../shared/util.js';
+import { mergeDocsText, mergeDuplicateExperiences, restoreMissingNumericLines, dedupeDocumentText } from '../shared/fileText.js';
 import {
   MATCH_STATUS, UNKNOWN_REASONS, DEFAULT_UNKNOWN_REASON, APPLICATION_STATUS, VERDICT,
   CAP_LEVELS, SNAPSHOT_SOURCE, SNAPSHOT_LABEL, SCHEMA_VERSION, VERDICT_RULES,
@@ -17,14 +18,67 @@ export function defaultCtx(repo, llm) {
 export async function w1Extract(ctx, { text, source = 'paste', mode = 'experiences' }) {
   const input = String(text || '').trim();
   if (input.length < 12) throw new AppError('E_SCHEMA', '内容太短了，至少要有 12 个字（写几段你做过的事）。');
-  if (input.length > 8000) throw new AppError('E_SCHEMA', '一次最多处理 8000 字，请分成几份再上传或粘贴。');
   const existing = await ctx.repo.listExperiences();
   const existingSummary = existing.map((e) => `- ${e.title}${e.org ? ` @ ${e.org}` : ''}`).join('\n') || '（暂无）';
   const p = prompts.buildW1Extract({ text: input, existingSummary, mode });
-  const raw = await ctx.llm.chatJSON(p.system, p.user, { temperature: 0.2, maxTokens: 2200 });
-  const drafts = V.validateW1Extract(raw, { max: 8, mode });
+  const raw = await ctx.llm.chatJSON(p.system, p.user, { temperature: 0.2, maxTokens: 5000, timeoutMs: 180000 });
+  const drafts = V.validateW1Extract(raw, { max: 30, maxActions: 10, maxResults: 8, maxSkills: 20, mode });
+  drafts.experiences = mergeDuplicateExperiences(drafts.experiences);
   await ctx.repo.addEvent('capability_draft_created', { kind: 'w1_extract', source, mode, experiences: drafts.experiences.length, skills: drafts.skills.length });
   return drafts;
+}
+
+/**
+ * 上传经历文档：先把所有文档整合成一份去重后的完整材料，再抽取成经历草稿。
+ * 不设字数上限、不分批截断；整合后检查原文里的数字信息，遗漏的会补回。
+ */
+export async function w1ExtractFromDocs(ctx, { docs, source = 'doc_upload', mode = 'experiences', onPhase }) {
+  const list = (Array.isArray(docs) ? docs : [])
+    .map((d) => ({ name: String(d.name || '未命名文档'), text: String(d.text || '').trim() }))
+    .filter((d) => d.text);
+  if (!list.length) throw new AppError('E_SCHEMA', '没有读到可解析的文档内容。');
+  const joined = mergeDocsText(list);
+  if (joined.length < 12) throw new AppError('E_SCHEMA', '文档内容太短了，至少要有 12 个字。');
+  if (onPhase) await onPhase('consolidate');
+  let mergedText = joined;
+  let removed = [];
+  let consolidateNotes = '';
+  try {
+    const cp = prompts.buildW1Consolidate({ docsText: joined, fileCount: list.length });
+    const rawCons = await ctx.llm.chatJSON(cp.system, cp.user, { temperature: 0.1, maxTokens: 8000, timeoutMs: 180000 });
+    const cons = V.validateW1Consolidate(rawCons);
+    mergedText = restoreMissingNumericLines(joined, cons.mergedText);
+    removed = cons.removed || [];
+    consolidateNotes = cons.notes || '';
+  } catch (err) {
+    // 整合这一步失败时不让整个上传失败：本机做一次保守去重（只删完全重复的行），原文信息点一个不丢
+    mergedText = dedupeDocumentText(joined);
+    removed = ['本机已合并完全重复的行'];
+    consolidateNotes = '本次由本机先做保守去重，再由模型整理草稿。';
+  }
+  if (onPhase) await onPhase('extract');
+  const existing = await ctx.repo.listExperiences();
+  const existingSummary = existing.map((e) => `- ${e.title}${e.org ? ` @ ${e.org}` : ''}`).join('\n') || '（暂无）';
+  const p = prompts.buildW1Extract({ text: mergedText, existingSummary, mode });
+  const raw = await ctx.llm.chatJSON(p.system, p.user, { temperature: 0.2, maxTokens: 6000, timeoutMs: 180000 });
+  const drafts = V.validateW1Extract(raw, {
+    max: 40, mode, maxActions: 12, maxResults: 8, maxSkills: 24, actionLen: 320, resultLen: 320,
+  });
+  drafts.experiences = mergeDuplicateExperiences(drafts.experiences);
+  drafts.skills = uniq(drafts.skills || []).slice(0, 24);
+  await ctx.repo.addEvent('capability_draft_created', {
+    kind: 'w1_extract_upload', source, mode, files: list.length,
+    experiences: drafts.experiences.length, skills: drafts.skills.length,
+  });
+  return {
+    ...drafts,
+    mergedText,
+    removed,
+    consolidateNotes,
+    originalChars: joined.length,
+    mergedChars: mergedText.length,
+    fileCount: list.length,
+  };
 }
 
 export async function w1ConfirmDraft(ctx, { experience }) {

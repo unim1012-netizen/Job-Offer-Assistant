@@ -1,7 +1,6 @@
 // 本地读取用户上传的文档（.docx / .txt / .md），纯浏览器实现，不上传任何文件
 
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
-export const MAX_TEXT_CHARS = 8000;
 export const ACCEPT_ATTR = '.docx,.txt,.md,.markdown';
 
 function extOf(name) {
@@ -82,7 +81,7 @@ export async function extractDocxText(arrayBuffer) {
 /**
  * 读取上传文件里的纯文本。
  * 支持 .docx / .txt / .md / .markdown / .json（按文本读）。
- * 返回 { text, kind, truncated, totalChars }
+ * 返回完整正文，不再按字数截断：{ text, kind, truncated, totalChars }
  */
 export async function readTextFile(file) {
   if (!file) throw new Error('没有选中文件。');
@@ -104,33 +103,114 @@ export async function readTextFile(file) {
   }
   text = String(text || '').replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   const totalChars = text.length;
-  const truncated = totalChars > MAX_TEXT_CHARS;
-  if (truncated) text = text.slice(0, MAX_TEXT_CHARS);
-  return { text, kind, truncated, totalChars };
+  return { text, kind, truncated: false, totalChars };
+}
+
+/** 把多份文档按【文件名】拼成一份完整材料（不截断、不分批） */
+export function mergeDocsText(docs) {
+  const list = (Array.isArray(docs) ? docs : [])
+    .map((d) => ({ name: String(d.name || '未命名文档'), text: String(d.text || '').trim() }))
+    .filter((d) => d.text);
+  return list.map((d) => `【${d.name}】\n${d.text}`).join('\n\n');
+}
+
+function normKey(v) {
+  return String(v || '').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '').trim();
+}
+
+/** 把文本列表去重：完全重复或一方完全包含另一方时保留信息更全的那条，不删独有内容 */
+export function mergeUniqueLines(list) {
+  const out = [];
+  for (const raw of Array.isArray(list) ? list : []) {
+    const s = String(raw || '').trim();
+    if (!s) continue;
+    const k = normKey(s);
+    if (!k) continue;
+    const hit = out.findIndex((x) => { const xk = normKey(x); return xk === k || xk.includes(k) || k.includes(xk); });
+    if (hit < 0) out.push(s);
+    else if (s.length > out[hit].length) out[hit] = s;
+  }
+  return out;
+}
+
+/**
+ * 兜底合并重复的经历草稿：
+ * 标题相同（或同组织下标题互相包含）视为同一段经历，保留时间/角色等更完整的信息，
+ * actions / results 合并去重，不丢任何一条独有的信息点。
+ */
+export function mergeDuplicateExperiences(list) {
+  const out = [];
+  for (const raw of Array.isArray(list) ? list : []) {
+    const e = { ...raw };
+    e.actions = mergeUniqueLines(e.actions);
+    e.results = mergeUniqueLines(e.results);
+    const tk = normKey(e.title);
+    const hit = out.findIndex((x) => {
+      const xk = normKey(x.title);
+      if (tk && xk && (tk === xk || (e.org && x.org && normKey(e.org) === normKey(x.org) && (tk.includes(xk) || xk.includes(tk))))) return true;
+      return false;
+    });
+    if (hit < 0) { out.push(e); continue; }
+    const t = out[hit];
+    for (const k of ['title', 'org', 'role', 'start', 'end', 'rawText']) {
+      if (!t[k] && e[k]) t[k] = e[k];
+    }
+    t.actions = mergeUniqueLines([...(t.actions || []), ...(e.actions || [])]);
+    t.results = mergeUniqueLines([...(t.results || []), ...(e.results || [])]);
+  }
+  return out;
+}
+
+/** 本机兜底去重：只删除完全相同的重复行，保留所有不重复的内容与顺序 */
+export function dedupeDocumentText(text) {
+  const seen = new Set();
+  const lines = String(text || '').split(/\r?\n/);
+  const out = [];
+  for (const line of lines) {
+    const k = line.trim().replace(/\s+/g, ' ');
+    if (k) {
+      if (seen.has(k)) continue;
+      seen.add(k);
+    }
+    out.push(line);
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/** 整合后检查原文里的数字是否都还在；漏掉的连同所在句子补回，确保数字类信息点不丢 */
+export function restoreMissingNumericLines(originalText, mergedText) {
+  const orig = String(originalText || '');
+  let merged = String(mergedText || '');
+  const nums = (s) => new Set((s.match(/\d+(?:\.\d+)?%?/g) || []));
+  const mergedNums = nums(merged);
+  const missing = [...nums(orig)].filter((n) => !mergedNums.has(n));
+  if (!missing.length) return merged;
+  const lines = orig.split(/[\n。；;]+/).map((x) => x.trim()).filter((x) => x && missing.some((n) => x.includes(n)));
+  const add = mergeUniqueLines(lines).filter((line) => !merged.includes(line));
+  if (!add.length) return merged;
+  return `${merged}\n\n【原文数字信息补充】\n${add.join('\n')}`;
 }
 
 
 /**
- * 批量文档的解析分批（网页版多选上传与 Skill CLI 共用）：
- * - 合并后不超过单次上限：合成一份（每份带文件名小标题），一次解析；
- * - 超过上限：每份文档各成一批，依次解析后合并草稿，避免排在后面的文件被截掉。
+ * 多份文档的解析计划：不再按字数上限拆分或截断，全部文件合成一份完整材料一次解析。
+ * 保留 batches/files/notice 字段，兼容网页版与 Skill CLI 的调用。
  */
-export function planDocBatches(docs, maxChars = MAX_TEXT_CHARS) {
+export function planDocBatches(docs) {
   const list = (Array.isArray(docs) ? docs : [])
     .map((d) => ({
       name: String(d.name || '未命名文档'),
       text: String(d.text || '').trim(),
-      truncated: !!d.truncated,
-      totalChars: Number(d.totalChars) || String(d.text || '').length,
+      truncated: false,
+      totalChars: String(d.text || '').trim().length,
     }))
     .filter((d) => d.text);
   if (!list.length) return { batches: [], notice: '', fileCount: 0, totalChars: 0 };
-  const totalChars = list.reduce((n, d) => n + d.text.length, 0);
-  const joined = list.map((d) => `【${d.name}】\n${d.text}`).join('\n\n');
-  if (joined.length <= maxChars) {
-    return { batches: [{ text: joined, files: list.map((d) => d.name) }], notice: '', fileCount: list.length, totalChars };
-  }
-  const truncatedCount = list.filter((d) => d.truncated).length;
-  const notice = `共 ${list.length} 份文档、合计 ${totalChars} 字，超过单次 ${maxChars} 字上限，会按文档分 ${list.length} 次依次解析再合并草稿${truncatedCount ? `（其中 ${truncatedCount} 份超长，只取了前 ${maxChars} 字）` : ''}。`;
-  return { batches: list.map((d) => ({ text: d.text, files: [d.name] })), notice, fileCount: list.length, totalChars };
+  const joined = mergeDocsText(list);
+  return {
+    batches: [{ text: joined, files: list.map((d) => d.name) }],
+    notice: '',
+    fileCount: list.length,
+    totalChars: joined.length,
+  };
 }
