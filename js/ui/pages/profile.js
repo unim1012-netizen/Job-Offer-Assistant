@@ -1,4 +1,4 @@
-// 我的档案：基本信息 / 偏好 / 粘贴解析 / 经历 / 能力确认 / 证据表 / 待补清单
+// 我的档案：基本信息 / 偏好 / 上传与粘贴解析 / 经历 / 能力确认 / 证据表 / 待补清单
 import { esc, toast, openModal, confirmDialog, setBusy } from '../dom.js';
 import { friendlyError } from '../../llm/errors.js';
 import { profileCompleteness } from '../../core/rules.js';
@@ -6,14 +6,49 @@ import { capabilityRow, emptyState, buildIndex } from '../components.js';
 import { w1Extract, w1ConfirmDraft, w2Capabilities, confirmCapability, updateCapabilityLevel } from '../../core/workflows.js';
 import { CAP_LEVELS, WORK_TYPES, COPY } from '../../shared/constants.js';
 import { nid, nowIso, uniq, fmtDateTime } from '../../shared/util.js';
+import { readTextFile, ACCEPT_ATTR } from '../../shared/fileText.js';
 
-const paste = { text: '', drafts: null, skills: [], busy: false };
+const paste = {
+  text: '', drafts: null, skills: [], busy: false,
+  fileName: '', fileMode: '', parsing: false,
+  profileDraft: null, // 简历识别到的基本信息：{ profile:{...}, roleKeywords:[], status:'pending'|'saved'|'discarded' }
+};
 
 const PROFILE_EVENTS = {
   experience_added: '新增经历', experience_updated: '更新经历', experience_deleted: '删除经历',
   capability_draft_created: '生成草稿', capability_confirmed: '确认能力', capability_rejected: '移除能力卡', capability_level_changed: '调整能力级别',
   data_imported: '导入数据', data_cleared: '清空数据', interview_suggestion_applied: '复盘回写', onboarding_completed: '完成引导',
 };
+
+function profileDraftHtml(pd) {
+  const p = pd.profile || {};
+  const rows = [
+    ['姓名/昵称', p.name], ['学校', p.school], ['专业', p.major], ['毕业年份', p.graduationYear], ['当前年级', p.grade],
+  ].filter(([, v]) => v);
+  const kws = pd.roleKeywords || [];
+  if (!rows.length && !kws.length) return '';
+  return `<div class="draft">
+    <div class="draft-head">识别到的基本信息 ${pd.status === 'saved' ? '<span class="badge badge-satisfied">已写入</span>' : pd.status === 'discarded' ? '<span class="badge badge-unknown">已忽略</span>' : '<span class="badge badge-partial">待你确认</span>'}</div>
+    ${rows.length ? `<div class="small">${rows.map(([k, v]) => `<b>${k}：</b>${esc(v)}`).join('　')}</div>` : ''}
+    ${kws.length ? `<div class="small" style="margin-top:4px"><b>求职意向关键词：</b>${kws.map(esc).join('、')}</div>` : ''}
+    ${pd.status === 'pending' ? `<div class="draft-foot">
+      <button class="btn btn-sm" type="button" id="pf-apply-profile">写入基本信息</button>
+      <button class="btn btn-quiet btn-sm" type="button" id="pf-discard-profile">不写入</button>
+    </div>` : ''}
+  </div>`;
+}
+
+function pasteResultHtml() {
+  const has = paste.profileDraft || paste.drafts;
+  if (!has) return '';
+  const prof = paste.profileDraft ? profileDraftHtml(paste.profileDraft) : '';
+  const exps = paste.drafts ? paste.drafts.map((d, i) => draftCardHtml(i, d)).join('') : '';
+  const skills = paste.skills.length
+    ? `<div class="draft-foot" style="margin-top:8px">${paste.skills.map((s) => `<span class="tag">${esc(s)}</span>`).join('')}
+        <button class="btn btn-ghost btn-sm" type="button" id="pf-add-skill-kws">把这些线索加到偏好关键词</button></div>`
+    : '';
+  return prof + exps + skills;
+}
 
 function draftCardHtml(i, d) {
   const e = d.experience;
@@ -84,7 +119,7 @@ export async function render(_params, App) {
   const html = `
   ${readOnly ? `<div class="banner banner-demo"><b>示例模式：</b>${esc(COPY.demoBanner)}这里的能力、经历都是虚构示例，只能浏览，不能编辑。</div>` : ''}
   <div class="page-head">
-    <div><h1>我的档案</h1><div class="sub">你的长期记忆都放在这里，只保存在这台浏览器里，不用注册账号。${readOnly ? '' : '点右上角「打开建档 Agent」，像聊天一样把经历讲给它听；也可以直接在下面粘贴一段文字，或者手动新增。'}</div></div>
+    <div><h1>我的档案</h1><div class="sub">你的长期记忆都放在这里，只保存在这台浏览器里，不用注册账号。${readOnly ? '' : '点右上角「打开建档 Agent」，像聊天一样把经历讲给它听；也可以在下面上传整理好的经历文档、现成简历，或直接粘贴一段文字。'}</div></div>
     <div class="actions">
       ${readOnly ? '' : '<button class="btn" id="pf-open-agent" type="button">打开建档 Agent</button>'}
       ${readOnly ? '' : '<button class="btn btn-ghost" id="pf-add-exp" type="button">＋ 手动新增经历</button>'}
@@ -97,7 +132,7 @@ export async function render(_params, App) {
     <div class="steps">${comp.steps.map((s) => `<span class="st ${s.done ? 'done' : ''}">${s.done ? '✓ ' : ''}${esc(s.label)}（${s.weight}）</span>`).join('')}</div>
   </div>
 
-  ${!exps.length && !readOnly ? `<div class="card flat">${emptyState(COPY.emptyProfile, '两种方式：① 点右上角“打开建档 Agent”，像聊天一样讲；② 在下面粘贴一段你写过的自我介绍或简历。', '<button class="btn" id="pf-empty-agent" type="button">打开建档 Agent</button>')}</div>` : ''}
+  ${!exps.length && !readOnly ? `<div class="card flat">${emptyState(COPY.emptyProfile, '三种方式：① 点右上角「打开建档 Agent」，像聊天一样讲；② 在下面上传整理好的经历文档或现成简历，也可以粘贴一段文字；③ 点「＋ 手动新增经历」。', '<button class="btn" id="pf-empty-agent" type="button">打开建档 Agent</button>')}</div>` : ''}
 
   <div class="grid-2">
     <div class="card">
@@ -131,17 +166,24 @@ export async function render(_params, App) {
   </div>
 
   ${readOnly ? '' : `<div class="card">
-    <h2>粘贴一段文字，解析成经历草稿</h2>
-    <p class="hint">贴一段你写过的自我介绍、简历片段或项目总结（最多 8000 字）。它会整理成经历草稿，<b>每条都要你点「确认入档」</b>才会写进档案。</p>
-    <textarea id="pf-paste-text" rows="4" placeholder="例如：2025 年我参加了学校的创新创业项目，做校园二手交易小程序改版。我访谈了 12 位同学……" ${App.llm.configured ? '' : 'disabled'}>${esc(paste.text)}</textarea>
+    <h2>上传文档 / 简历，或粘贴文字建档</h2>
+    <p class="hint">三种方式任选一种：有<b>整理好的经历文档</b>就上传文档；有<b>现成的简历</b>就上传简历（会同时识别基本信息、经历和技能线索）；也可以直接粘贴文字。解析结果先变成草稿，<b>每条都要你点「确认入档」才会写进档案</b>。</p>
+    <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
+      <input type="file" id="pf-file-exp" accept="${ACCEPT_ATTR}" hidden>
+      <input type="file" id="pf-file-resume" accept="${ACCEPT_ATTR}" hidden>
+      <button class="btn" id="pf-upload-exp" type="button" ${App.llm.configured && !paste.parsing ? '' : 'disabled'}><span class="spinner"></span><span class="btn-label">上传经历文档（.docx / .txt / .md）</span></button>
+      <button class="btn" id="pf-upload-resume" type="button" ${App.llm.configured && !paste.parsing ? '' : 'disabled'}><span class="spinner"></span><span class="btn-label">上传简历，自动识别（.docx / .txt / .md）</span></button>
+    </div>
+    <div class="small muted" style="margin-top:8px">文件内容只在这台浏览器里读取，点解析时才会发给你配置的模型服务商（用你的 Key）。旧版 .doc 和 PDF 请先另存为 Word（.docx）或 .txt 再上传，或者直接复制文字粘贴到下面。${App.llm.configured ? '' : ' 需要先在「设置与数据」配置模型 Key 才能解析。'}</div>
+    ${paste.fileName ? `<div class="note-box small" style="margin-top:10px">已读取文件：<b>${esc(paste.fileName)}</b>（${esc(paste.fileMode === 'resume' ? '简历' : '经历文档')}，${paste.text.length} 字）${paste.parsing ? ' · 正在解析，约 10–30 秒…' : ''}</div>` : ''}
+    <div class="divider"></div>
+    <div class="field span-2"><label>或者直接粘贴文字</label>
+      <textarea id="pf-paste-text" rows="4" placeholder="例如：2025 年我参加了学校的创新创业项目，做校园二手交易小程序改版。我访谈了 12 位同学……" ${App.llm.configured && !paste.parsing ? '' : 'disabled'}>${esc(paste.fileName ? '' : paste.text)}</textarea></div>
     <div class="row" style="margin-top:10px">
-      <button class="btn" id="pf-parse" type="button" ${App.llm.configured ? '' : 'disabled'}><span class="spinner"></span><span class="btn-label">解析成经历草稿</span></button>
-      <span class="small muted">${App.llm.configured ? '点解析时，你粘贴的这段文字会发给你配置的模型服务商（用你的 Key）。' : '需要先在「设置与数据」配置模型 Key；也可以直接点「手动新增经历」或让建档 Agent 陪你聊。'}</span>
+      <button class="btn btn-ghost" id="pf-parse" type="button" ${App.llm.configured && !paste.parsing ? '' : 'disabled'}><span class="spinner"></span><span class="btn-label">把粘贴的文字解析成经历草稿</span></button>
+      <span class="small muted">${App.llm.configured ? '只整理成草稿，确认后才入档。' : '需要先在「设置与数据」配置模型 Key；也可以直接点「手动新增经历」或让建档 Agent 陪你聊。'}</span>
     </div>
-    <div id="pf-paste-result" style="margin-top:12px">
-      ${paste.drafts ? `${paste.drafts.map((d, i) => draftCardHtml(i, d)).join('')}
-        ${paste.skills.length ? `<div class="draft-foot" style="margin-top:8px">${paste.skills.map((s) => `<span class="tag">${esc(s)}</span>`).join('')}</div>` : ''}` : ''}
-    </div>
+    <div id="pf-paste-result" style="margin-top:12px">${pasteResultHtml()}</div>
   </div>`}
 
   <div class="section-title">经历（${exps.length}）</div>
@@ -242,22 +284,109 @@ export async function render(_params, App) {
         } catch (err) { toast(friendlyError(err), 'err'); setBusy(b, false); }
       });
 
-      // 粘贴解析 W1
-      const pasteTa = root.querySelector('#pf-paste-text');
-      pasteTa?.addEventListener('input', () => { paste.text = pasteTa.value; });
-      root.querySelector('#pf-parse')?.addEventListener('click', async (e) => {
+      // 上传文档 / 简历 与 粘贴解析（W1）
+      const parseFrom = async (mode, btn) => {
+        if (paste.parsing) return;
         if (!App.requireModel()) return;
+        const text = String(paste.text || '').trim();
+        if (text.length < 12) { toast('内容太短了：至少要有 12 个字，多写几句你做过的事。', 'warn'); return; }
         if (!(await App.ensureConsent())) return;
-        const text = pasteTa.value.trim();
-        if (text.length < 12) { toast('太短了：至少写两三句你做过的事。', 'warn'); return; }
-        const b = e.currentTarget; setBusy(b, true);
+        if (btn) setBusy(btn, true);
+        paste.parsing = true;
+        App.rerender();
         try {
-          const drafts = await w1Extract(App.ctx, { text, source: 'paste' });
+          const drafts = await w1Extract(App.ctx, {
+            text,
+            source: mode === 'resume' ? 'resume_upload' : (mode === 'doc' ? 'doc_upload' : 'paste'),
+            mode: mode === 'resume' ? 'resume' : 'experiences',
+          });
           paste.drafts = drafts.experiences.map((x, i) => ({ key: `p${i}`, experience: { ...x }, status: 'pending' }));
           paste.skills = drafts.skills;
-          if (!drafts.experiences.length) toast('这段话里没有整理出可入档的经历，但记下了技能线索。', 'warn');
+          paste.profileDraft = (mode === 'resume' && ((drafts.profile && Object.keys(drafts.profile).length) || (drafts.roleKeywords || []).length))
+            ? { profile: drafts.profile || {}, roleKeywords: drafts.roleKeywords || [], status: 'pending' }
+            : null;
+          if (!drafts.experiences.length && mode === 'resume' && paste.profileDraft) toast('没有识别到经历草稿，但提取到了基本信息，确认后可写入档案。', 'warn');
+          else if (!drafts.experiences.length) toast('没有整理出可入档的经历，但记下了技能线索。', 'warn');
+          paste.text = '';
+          paste.parsing = false;
           App.rerender();
-        } catch (err) { toast(friendlyError(err), 'err'); setBusy(b, false); }
+        } catch (err) {
+          paste.parsing = false;
+          toast(friendlyError(err), 'err');
+          App.rerender();
+        }
+      };
+
+      const handleFile = (mode) => async (e) => {
+        const f = e.target.files?.[0];
+        e.target.value = '';
+        if (!f) return;
+        if (!App.requirePersonal()) return;
+        if (!App.requireModel()) return;
+        if (paste.parsing) return;
+        try {
+          const { text, truncated, totalChars } = await readTextFile(f);
+          if (!text.trim()) { toast('这个文件里没有读到文字。', 'warn'); return; }
+          paste.fileName = f.name;
+          paste.fileMode = mode;
+          paste.text = text;
+          paste.drafts = null; paste.skills = []; paste.profileDraft = null;
+          if (truncated) toast(`文件共 ${totalChars} 字，已取前 8000 字解析；剩下的可以分开再上传。`, 'warn');
+          await parseFrom(mode, e.target.closest('.card')?.querySelector(`#pf-upload-${mode === 'resume' ? 'resume' : 'exp'}`));
+        } catch (err) {
+          toast(err?.message || friendlyError(err), 'err');
+        }
+      };
+      const fileExp = root.querySelector('#pf-file-exp');
+      const fileResume = root.querySelector('#pf-file-resume');
+      root.querySelector('#pf-upload-exp')?.addEventListener('click', () => { if (!App.requirePersonal()) return; fileExp.value = ''; fileExp.click(); });
+      root.querySelector('#pf-upload-resume')?.addEventListener('click', () => { if (!App.requirePersonal()) return; fileResume.value = ''; fileResume.click(); });
+      fileExp?.addEventListener('change', handleFile('doc'));
+      fileResume?.addEventListener('change', handleFile('resume'));
+
+      const pasteTa = root.querySelector('#pf-paste-text');
+      pasteTa?.addEventListener('input', () => { paste.text = pasteTa.value; paste.fileName = ''; paste.fileMode = ''; });
+      root.querySelector('#pf-parse')?.addEventListener('click', async (e) => {
+        paste.text = pasteTa?.value ?? paste.text;
+        paste.fileName = ''; paste.fileMode = '';
+        await parseFrom('paste', e.currentTarget);
+      });
+
+      // 简历识别到的基本信息：写入 / 忽略
+      root.querySelector('#pf-apply-profile')?.addEventListener('click', async () => {
+        if (!App.requirePersonal()) return;
+        const pd = paste.profileDraft; if (!pd || pd.status !== 'pending') return;
+        try {
+          const p = pd.profile || {};
+          const patch = {};
+          for (const k of ['name', 'school', 'major', 'graduationYear', 'grade']) if (p[k]) patch[k] = p[k];
+          const kws = pd.roleKeywords || [];
+          if (kws.length) {
+            const cur = await App.repo.getProfile();
+            patch.preferences = { roleKeywords: uniq([...(cur.preferences?.roleKeywords || []), ...kws]).slice(0, 12) };
+          }
+          await App.repo.updateProfile(patch);
+          await App.repo.addEvent('settings_saved', { section: 'resume_profile' });
+          pd.status = 'saved';
+          toast('基本信息已写入档案', 'ok');
+          App.rerender();
+        } catch (err) { toast(friendlyError(err), 'err'); }
+      });
+      root.querySelector('#pf-discard-profile')?.addEventListener('click', () => {
+        if (paste.profileDraft) { paste.profileDraft.status = 'discarded'; App.rerender(); }
+      });
+
+      // 技能线索 → 偏好关键词
+      root.querySelector('#pf-add-skill-kws')?.addEventListener('click', async () => {
+        if (!App.requirePersonal()) return;
+        if (!paste.skills?.length) return;
+        try {
+          const cur = await App.repo.getProfile();
+          const kws = uniq([...(cur.preferences?.roleKeywords || []), ...paste.skills]).slice(0, 12);
+          await App.repo.updateProfile({ preferences: { roleKeywords: kws } });
+          toast('已加到「偏好关键词」', 'ok');
+          App.rerender();
+        } catch (err) { toast(friendlyError(err), 'err'); }
       });
       root.querySelectorAll('[data-paste-act]').forEach((btn) => btn.addEventListener('click', async () => {
         const i = Number(btn.dataset.i); const d = paste.drafts?.[i]; if (!d) return;

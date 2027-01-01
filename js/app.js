@@ -112,7 +112,7 @@ export const App = {
   requireModel() {
     if (this.isDemo()) { toast('示例模式不调用模型；点右上角「回到我的档案」，配置好自己的 Key 后即可使用。', 'warn'); return false; }
     if (!this.llm.configured) {
-      toast('还没有配置模型 Key：去「设置与数据」填一个 OpenAI 兼容的 Key、模型名和 Base URL。', 'warn');
+      toast('还没有配置模型 Key：去「设置与数据」填好接口地址、模型名和 Key。', 'warn');
       this.nav('#/settings');
       return false;
     }
@@ -123,7 +123,7 @@ export const App = {
   async ensureConsent() {
     if (!this.llm.configured) { toast('还没有配置模型 Key。', 'warn'); return false; }
     const host = hostOf(this.settings.model.baseUrl);
-    if (!host) { toast('Base URL 格式不对，请到设置里检查。', 'err'); return false; }
+    if (!host) { toast('接口地址格式不对，请到「设置与数据」检查（要形如 https://服务商域名/v1）。', 'err'); return false; }
     if (this.consentHost === host) return true;
     return new Promise((resolve) => {
       let done = false;

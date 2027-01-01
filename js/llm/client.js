@@ -1,4 +1,4 @@
-// 用户自带 Key 的 OpenAI 兼容客户端（纯浏览器 fetch，无后端、无代理）
+// 用户自带 Key 的模型客户端（纯浏览器 fetch，无后端、无代理）
 import { AppError } from './errors.js';
 
 const DEFAULT_TIMEOUT = 60000;
@@ -66,7 +66,7 @@ export class LlmClient {
         if (allowRetry) { await sleep(1000); return this.chat(messages, { temperature, maxTokens, timeoutMs, allowRetry: false }); }
         throw new AppError('E_SERVER', detail ? `模型服务商出错（${res.status}）：${detail}` : undefined);
       }
-      throw new AppError('E_NETWORK', `模型服务商返回了 ${res.status}${detail ? `：${detail}` : ''}。请检查模型名、Base URL 或该服务是否允许浏览器调用。`);
+      throw new AppError('E_NETWORK', `模型服务商返回了 ${res.status}${detail ? `：${detail}` : ''}。请检查模型名、接口地址或该服务是否允许浏览器调用。`);
     }
 
     let data;

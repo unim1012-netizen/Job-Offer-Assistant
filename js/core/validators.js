@@ -18,7 +18,7 @@ const strArr = (v, maxItems = 8, maxLen = 200) => (Array.isArray(v) ? v.map((x) 
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
 /* ---------------- W1 建档抽取 ---------------- */
-export function validateW1Extract(raw, { max = 6 } = {}) {
+export function validateW1Extract(raw, { max = 6, mode = 'experiences' } = {}) {
   const o = obj(raw);
   const list = Array.isArray(o.experiences) ? o.experiences : [];
   const experiences = [];
@@ -43,10 +43,27 @@ export function validateW1Extract(raw, { max = 6 } = {}) {
     if (experiences.length >= max) break;
   }
   const skills = strArr(o.skills, 10, 40);
-  if (!experiences.length && !skills.length) {
-    throw new ValidationError('没有从这段话里识别到可入档的经历或能力线索，换个说法再试一次。');
+  // 简历模式额外提取：基本信息与求职意向关键词
+  const profile = {};
+  if (mode === 'resume') {
+    const p = obj(o.profile);
+    const limits = { name: 40, school: 80, major: 40, graduationYear: 10, grade: 20 };
+    for (const k of Object.keys(limits)) {
+      let v = str(p[k], limits[k]);
+      if (k === 'graduationYear') { const m = v.match(/\d{4}/); v = m ? m[0] : ''; }
+      if (v) profile[k] = v;
+    }
   }
-  return { experiences, skills, notes: str(o.notes, 200) };
+  const roleKeywords = mode === 'resume'
+    ? strArr(o.roleKeywords, 3, 20).map((s) => s.replace(/^#+/, '').trim()).filter(Boolean)
+    : [];
+  const hasProfile = Object.keys(profile).length > 0 || roleKeywords.length > 0;
+  if (!experiences.length && !skills.length && !hasProfile) {
+    throw new ValidationError(mode === 'resume'
+      ? '没有从这份简历里识别到可入档的经历或基本信息，换一份文件或粘贴文字再试一次。'
+      : '没有从这段话里识别到可入档的经历或能力线索，换个说法再试一次。');
+  }
+  return { experiences, skills, notes: str(o.notes, 200), profile, roleKeywords };
 }
 
 /* ---------------- W2 能力推断 ---------------- */

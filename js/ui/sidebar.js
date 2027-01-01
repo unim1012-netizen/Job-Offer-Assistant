@@ -211,7 +211,7 @@ async function sendExplain(text) {
       msg.text = `示例模式下不调用模型。下面是当前页面的数据摘要：\n${truncate(JSON.stringify(ctx.data || {}), 500)}`;
     } else if (!App.llm.configured) {
       msg.loading = false;
-      msg.text = '还没有配置模型 Key。到「设置与数据」填好 Key、模型名和 Base URL 后，就可以基于当前页面回答你。';
+      msg.text = '还没有配置模型 Key。到「设置与数据」填好接口地址、模型名和 Key 后，就可以基于当前页面回答你。';
     } else if (!(await App.ensureConsent())) {
       msg.loading = false; msg.text = '已取消发送。';
     } else {

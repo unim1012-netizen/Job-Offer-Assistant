@@ -20,14 +20,18 @@ export async function render(_params, App) {
   <div class="page-head"><div><h1>设置与数据</h1><div class="sub">在这里配置模型 Key、切换使用模式、导出或清空数据；页面最下方可以查到这份档案都存了哪些内容、什么时候会联网发请求。</div></div></div>
 
   <div class="card">
-    <h2>模型（OpenAI 兼容） ${hasKey ? '<span class="badge badge-satisfied">已填写 Key</span>' : '<span class="badge badge-unknown">未配置</span>'}</h2>
-    <p class="hint">${esc(COPY.modelCall)} Key 只保存在这台浏览器的本地数据库里，不会写进导出包，也只会发送到你填写的这个 Base URL。填写后先点「测试连接」，通过了再使用其它功能。</p>
+    <h2>模型 ${hasKey ? '<span class="badge badge-satisfied">已填写 Key</span>' : '<span class="badge badge-unknown">未配置</span>'}</h2>
+    <p class="hint">${esc(COPY.modelCall)} Key 只保存在这台浏览器的本地数据库里，不会写进导出包，也只会发送到你填写的接口地址。填好后先点「测试连接」，通过了再使用其它功能。</p>
     ${demo ? '<div class="banner banner-demo">当前是示例模式：这里的模型设置暂不生效；切回「我的档案」后即可使用。</div>' : ''}
     <div class="form-grid">
-      <div class="field"><label>Base URL</label><input type="text" id="st-base" value="${esc(demo ? '' : m.baseUrl || '')}" placeholder="https://api.openai.com/v1" autocomplete="off" ${demo ? 'disabled' : ''}></div>
-      <div class="field"><label>模型名</label><input type="text" id="st-model" value="${esc(demo ? '' : m.model || '')}" placeholder="例如 gpt-4o-mini / deepseek-chat" autocomplete="off" ${demo ? 'disabled' : ''}></div>
-      <div class="field span-2"><label>API Key</label><input type="password" id="st-key" value="" placeholder="${hasKey ? '已保存（留空表示不修改）' : 'sk-…'}" autocomplete="off" ${demo ? 'disabled' : ''}><div class="help">必须是支持浏览器直接调用（CORS）且提供 OpenAI 兼容 /chat/completions 的服务。</div></div>
+      <div class="field span-2"><label>接口地址（Base URL）</label><input type="text" id="st-base" value="${esc(demo ? '' : m.baseUrl || '')}" placeholder="https://api.openai.com/v1" autocomplete="off" ${demo ? 'disabled' : ''}><div class="help">模型服务商给你的接口地址，一般以 /v1 结尾（例如 https://api.deepseek.com/v1），不用写到 /chat/completions。</div></div>
+      <div class="field"><label>模型名</label><input type="text" id="st-model" value="${esc(demo ? '' : m.model || '')}" placeholder="例如 deepseek-chat / gpt-4o-mini" autocomplete="off" ${demo ? 'disabled' : ''}></div>
+      <div class="field span-2"><label>API Key</label><input type="password" id="st-key" value="" placeholder="${hasKey ? '已保存（留空表示不修改）' : 'sk-…'}" autocomplete="off" ${demo ? 'disabled' : ''}><div class="help">Key、接口地址和模型名都可以在模型服务商后台的「API 密钥」页面找到。测试失败时先核对这三项：404 多为接口地址或模型名写错，401 多为 Key 不对；若提示连不上或 CORS，换一个支持浏览器直接调用的服务商。</div></div>
     </div>
+    <details class="fold" style="margin-top:10px"><summary>接口地址（Base URL）是什么？去哪找？</summary><div class="fold-body">
+      <p><b>接口地址</b>就是模型服务对外接收请求的地址——你点「生成 / 匹配」时，程序把内容发到这个地址。它一般长这样：<span class="mono">https://服务商域名/v1</span>，整段复制进来即可；如果服务商给的地址已经带了 /chat/completions，也照原样粘贴。</p>
+      <p>登录你用的模型服务商后台，在「API 密钥 / API Keys」页面可以同时看到：新建 Key 的按钮、接口地址（Base URL / API 地址）和可用模型名（如 deepseek-chat、qwen-plus 等）。分别填进上面三格，再点「测试连接」。</p>
+    </div></details>
     <div class="row" style="margin-top:12px">
       <button class="btn" id="st-save" type="button" ${demo ? 'disabled' : ''}>保存模型设置</button>
       <button class="btn btn-ghost" id="st-test" type="button" ${demo ? 'disabled' : ''}><span class="spinner"></span><span class="btn-label">测试连接</span></button>
@@ -102,7 +106,7 @@ export async function render(_params, App) {
           const baseUrl = root.querySelector('#st-base').value.trim();
           const model = root.querySelector('#st-model').value.trim();
           const apiKey = root.querySelector('#st-key').value.trim();
-          if (!baseUrl || !model) { toast('Base URL 和模型名都要填。', 'warn'); setBusy(btn, false); return; }
+          if (!baseUrl || !model) { toast('接口地址和模型名都要填。', 'warn'); setBusy(btn, false); return; }
           await App.saveModelSettings({ baseUrl, apiKey, model });
           await App.repo.addEvent('settings_saved', { section: 'model', model });
           if (apiKey) await App.repo.addEvent('api_key_set', {});
@@ -117,7 +121,7 @@ export async function render(_params, App) {
         const baseUrl = root.querySelector('#st-base').value.trim();
         const model = root.querySelector('#st-model').value.trim();
         const apiKey = root.querySelector('#st-key').value.trim();
-        if (!baseUrl || !model || (!apiKey && !hasKey)) { toast('先把 Base URL、模型名、Key 都填上再测试。', 'warn'); return; }
+        if (!baseUrl || !model || (!apiKey && !hasKey)) { toast('先把接口地址、模型名、Key 都填上再测试。', 'warn'); return; }
         if (apiKey || baseUrl !== (m.baseUrl || '') || model !== (m.model || '')) {
           await App.saveModelSettings({ baseUrl, apiKey: apiKey || m.apiKey, model });
         }

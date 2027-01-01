@@ -14,16 +14,16 @@ export function defaultCtx(repo, llm) {
 }
 
 /* ============ W1 建档抽取 ============ */
-export async function w1Extract(ctx, { text, source = 'paste' }) {
+export async function w1Extract(ctx, { text, source = 'paste', mode = 'experiences' }) {
   const input = String(text || '').trim();
-  if (input.length < 12) throw new AppError('E_SCHEMA', '这段话太短了，再多写几句你做过的事（至少 12 个字）。');
-  if (input.length > 8000) throw new AppError('E_SCHEMA', '一次最多处理 8000 字，请分段粘贴。');
+  if (input.length < 12) throw new AppError('E_SCHEMA', '内容太短了，至少要有 12 个字（写几段你做过的事）。');
+  if (input.length > 8000) throw new AppError('E_SCHEMA', '一次最多处理 8000 字，请分成几份再上传或粘贴。');
   const existing = await ctx.repo.listExperiences();
   const existingSummary = existing.map((e) => `- ${e.title}${e.org ? ` @ ${e.org}` : ''}`).join('\n') || '（暂无）';
-  const p = prompts.buildW1Extract({ text: input, existingSummary });
-  const raw = await ctx.llm.chatJSON(p.system, p.user, { temperature: 0.2, maxTokens: 1800 });
-  const drafts = V.validateW1Extract(raw, { max: 5 });
-  await ctx.repo.addEvent('capability_draft_created', { kind: 'w1_extract', source, experiences: drafts.experiences.length, skills: drafts.skills.length });
+  const p = prompts.buildW1Extract({ text: input, existingSummary, mode });
+  const raw = await ctx.llm.chatJSON(p.system, p.user, { temperature: 0.2, maxTokens: 2200 });
+  const drafts = V.validateW1Extract(raw, { max: 8, mode });
+  await ctx.repo.addEvent('capability_draft_created', { kind: 'w1_extract', source, mode, experiences: drafts.experiences.length, skills: drafts.skills.length });
   return drafts;
 }
 

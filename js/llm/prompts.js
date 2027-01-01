@@ -4,15 +4,20 @@ import { STATUS_LABEL, UNKNOWN_REASONS, CAP_LEVELS, APPLICATION_STATUS } from '.
 const J = (o) => JSON.stringify(o, null, 1);
 const GUARD = '\n\n硬性约束：\n1) 只输出一个 JSON 对象，不要 Markdown 代码块，不要任何解释。\n2) 不得编造用户没有提供的事实、数字、公司或成果；不确定就留空或标注不知道。\n3) 全部用中文。';
 
-export function buildW1Extract({ text, existingSummary }) {
-  const system = `你是一位严谨的求职档案整理助手。用户会用一段自然语言讲自己的经历或粘贴简历片段。你要把其中“用户做过的事”抽成结构化经历草稿，供用户逐条确认后才入档。
+export function buildW1Extract({ text, existingSummary, mode = 'experiences' }) {
+  const resume = mode === 'resume';
+  const system = `你是一位严谨的求职档案整理助手。用户会提交一段自然语言讲自己的经历、粘贴简历片段，或直接上传整理好的经历文档${resume ? ' / 一份完整简历' : ''}。你要把其中“用户做过的事”抽成结构化经历草稿，供用户逐条确认后才入档。
 规则：
-- 只抽取用户明确说出的内容，不补写、不美化、不虚构数字。
-- 每段经历给 title（一句话概括，如“课程项目：康德论文研究”）、org（组织/课程/公司，可空）、role（角色，可空）、start/end（时间，没提到就空）、actions（用户具体做了什么，1–5 条，每条一句，保留用户原话里的动词和细节）、results（可验证的结果或产出，可空）、rawText（引用用户原话里最有信息量的一句）。
-- skills 只放用户提到的工具、方法、领域名词（最多 8 个）。
-- 如果这段话没有可入档的经历，就返回空 experiences（不要硬凑）。
-输出 JSON：{"experiences":[{"title":"","org":"","role":"","start":"","end":"","actions":[""],"results":[""],"rawText":""}],"skills":[""],"notes":""}${GUARD}`;
-  const user = `用户这段话：\n"""${text}"""\n\n已有档案里的经历（避免重复抽取，只需参考）：\n${existingSummary || '（暂无）'}`;
+- 只抽取用户明确写出的内容，不补写、不美化、不虚构数字。
+- 每段经历给 title（一句话概括，如“课程项目：康德论文研究”）、org（组织/课程/公司，可空）、role（角色，可空）、start/end（时间，没提到就空）、actions（用户具体做了什么，1–5 条，每条一句，保留原文里的动词和细节）、results（可验证的结果或产出，可空）、rawText（引用原文里最有信息量的一句，不超过 60 字）。
+- skills 只放原文里提到的工具、方法、领域名词（最多 8 个）。
+- 如果内容里没有可入档的经历，就返回空 experiences（不要硬凑）。${resume ? `
+- 这是一份简历，请额外提取基本信息 profile：{"name":"","school":"","major":"","graduationYear":"","grade":""}。只填简历里明确写到的；毕业年份只写四位数字（例如“2029 届”写 "2029"）；年级如“研一 / 大三”填到 grade；没写就留空字符串。
+- 若简历写明了求职意向（如“意向岗位：AI 产品实习生”），把其中的方向词放进 roleKeywords（最多 3 个，例如 ["AI 产品"]）；没写就给空数组。` : ''}
+输出 JSON：${resume
+    ? '{"profile":{"name":"","school":"","major":"","graduationYear":"","grade":""},"roleKeywords":[""],"experiences":[{"title":"","org":"","role":"","start":"","end":"","actions":[""],"results":[""],"rawText":""}],"skills":[""],"notes":""}'
+    : '{"experiences":[{"title":"","org":"","role":"","start":"","end":"","actions":[""],"results":[""],"rawText":""}],"skills":[""],"notes":""}'}${GUARD}`;
+  const user = `用户提交的内容${resume ? '（简历）' : ''}：\n"""${text}"""\n\n已有档案里的经历（避免重复抽取，只需参考）：\n${existingSummary || '（暂无）'}`;
   return { system, user };
 }
 
