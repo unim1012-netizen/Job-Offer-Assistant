@@ -73,6 +73,12 @@ try {
   assert.equal(after.stats.applications, 1);
   assert.equal(after.stats.capabilities, 1);
 
+  // 模型配置：--provider deepseek 自动填接口地址与默认模型
+  const cfg = run('config', 'set', '--provider', 'deepseek', '--api-key', 'sk-test-only');
+  assert.equal(cfg.ok, true);
+  assert.equal(cfg.baseUrl, 'https://api.deepseek.com');
+  assert.equal(cfg.model, 'deepseek-flash');
+
   // 安装脚本：装到目标目录后应能独立运行（不依赖仓库里的 js/ 与 data/）
   const targetDir = path.join(TMP, 'skills');
   execFileSync(process.execPath, [path.join(ROOT, 'skill', 'install.mjs'), '--target', targetDir], { encoding: 'utf8' });

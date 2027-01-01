@@ -38,7 +38,7 @@ python3 tools/serve.py          # 或 npm run serve
 | 入口 | 适合什么时候用 |
 | --- | --- |
 | **进入示例模式** | 想先看看它长什么样。里面是虚构人物「林小满」+ 3 个虚构岗位 + 2 条匹配 + 简历 / 投递 / 面试复盘示例；示例模式下只能浏览，不会写入你的档案，也不会调用模型。3 分钟能看完整条链路，看完点右上角「回到我的档案」开始用你自己的档案。 |
-| **用我自己的 Key → 保存并开始** | 正式使用。填接口地址（Base URL）、模型名、API Key，保存后回到「我的档案」开始建档。页面上有「这三个格子分别填什么？」的说明，照着找即可。 |
+| **用我自己的 Key → 保存并开始** | 正式使用。点「DeepSeek 一键填入」会自动写好接口地址和模型名，你只要贴上 API Key；用其它服务商时填它的接口地址（Base URL）、模型名和 Key。保存后回到「我的档案」开始建档。页面上有「这三个格子分别填什么？」的说明。 |
 | **先不填 Key，直接进自己的工作台** | 暂时没有 Key。手动新增经历、粘贴 JD、规则生成方向、规则初筛、手动改判、投递记录、导出导入都能用；之后随时到「设置与数据」补填 Key。 |
 
 拿到 Key 之后的推荐顺序：
@@ -123,8 +123,9 @@ python3 tools/build_snapshot.py <爬虫 results 目录> <详情 JSON 目录> dat
 ## 七、常见问题
 
 - **没有 Key 能用吗？** 能。手动建档、粘贴 JD、规则生成方向、规则初筛、手动改判、投递记录、导出导入都不需要 Key；需要模型的功能（上传文档或简历解析、粘贴解析、能力推断、方向假设、模型匹配、简历、面试）会提示先到「设置与数据」填写 Key。
-- **接口地址（Base URL）是什么？去哪里找？** 它就是你用的模型服务商对外接收请求的地址，一般形如 `https://服务商域名/v1`（如 `https://api.deepseek.com/v1`），整段粘贴即可，不用写到 `/chat/completions`。登录模型服务商后台，在「API 密钥 / API Keys」页面可以同时找到新建 Key 的按钮、接口地址和可用模型名。
-- **点「测试连接」失败怎么办？** 依次检查接口地址是否以 `/v1` 结尾、模型名是否写对、Key 是否有效：404 多为地址或模型名写错，401 多为 Key 不对；如果提示 CORS 或连不上，换一个支持浏览器直接调用的模型服务商。
+- **接口地址（Base URL）是什么？去哪里找？** 它就是你用的模型服务商对外接收请求的地址，一般形如 `https://服务商域名/v1`，整段粘贴即可，不用写到 `/chat/completions`。**用 DeepSeek 时不用找**：接口地址固定填 `https://api.deepseek.com`（末尾加不加 `/v1` 都行），DeepSeek 开放平台页面只显示 API Key、不显示这个地址；模型名填 `deepseek-flash`（或 `deepseek-v4-pro`），Key 在 `platform.deepseek.com` 的「API keys」页面创建。网页版引导页和设置页都加了「DeepSeek 一键填入」按钮，点一下自动填好前两格。用其它服务商时，登录后台在「API 密钥 / API Keys」页面新建 Key，再到它的接入文档里找接口地址和模型列表。
+- **DeepSeek 报 404 或返回很慢？** 404 多是模型名用了已停用的 `deepseek-chat` / `deepseek-reasoner`（2026 年 7 月起停用），改成 `deepseek-flash` 或 `deepseek-v4-pro`；程序已经自动关闭 DeepSeek 的思考模式，结构化任务会直接返回。
+- **点「测试连接」失败怎么办？** 依次检查接口地址、模型名、Key：404 多为地址或模型名写错，401 多为 Key 不对；DeepSeek 的接口地址是 `https://api.deepseek.com`，模型名从 `deepseek-flash` / `deepseek-v4-pro` 里选。如果提示 CORS 或连不上，换一个支持浏览器直接调用的模型服务商。
 - **模型返回格式不对？** 会自动重试 1 次；仍然失败时再点一次按钮即可，或者换一个更稳的模型。
 - **为什么匹配里到处都是「还不知道」？** 说明档案里还没有对应的已确认能力。回到「我的档案」补充经历、确认能力，或者直接在每条要求下面改判。
 - **想换一个岗位方向？** 到「方向与目标」重新设目标即可，目标只保留最近设的 1 个，偏好会同步更新到档案。
@@ -143,7 +144,7 @@ python3 tools/build_snapshot.py <爬虫 results 目录> <详情 JSON 目录> dat
 ### 准备
 
 - Node.js 18 或更高（终端运行 `node -v` 检查）。
-- 和网页版一样：一个模型 Key（接口地址、模型名、Key）。不配也能用规则初筛、手动建档和投递管理。
+- 和网页版一样：一个模型 Key。用 DeepSeek 只需 `joa config set --provider deepseek --api-key <你的 Key>`，接口地址和模型名会自动填好；其它服务商再用 `--base-url`、`--model` 指定。不配也能用规则初筛、手动建档和投递管理。
 
 ### 安装
 
@@ -171,7 +172,9 @@ ln -s ~/Job-Offer-Assistant/skill/job-offer-assistant ~/.claude/skills/job-offer
 ### 配置模型
 
 ```bash
-node ~/.claude/skills/job-offer-assistant/scripts/joa.mjs config set --base-url https://api.deepseek.com/v1 --model deepseek-chat --api-key sk-...
+# 用 DeepSeek：自动填好接口地址 https://api.deepseek.com 和模型名 deepseek-flash
+node ~/.claude/skills/job-offer-assistant/scripts/joa.mjs config set --provider deepseek --api-key sk-...
+# 想换更强的模型：加 --model deepseek-v4-pro；用其它服务商：改用 --base-url 与 --model 手动指定
 node ~/.claude/skills/job-offer-assistant/scripts/joa.mjs config test
 ```
 
@@ -252,7 +255,7 @@ joa interview review <interviewId> --questions-file 复盘.txt               # W
 node tests/run_all.mjs
 ```
 
-覆盖：三档建议判定顺序与边界（12 组）、筛选/薪资折算/完整度、W1–W7 与快照校验器（含「无证据满足强制降级」）、导出包结构（剥 Key、排快照、事件截断）、导入校验与版本迁移、规则初筛不直接给「建议投」（`tests/workflows.test.mjs`，5 组）、上传建档（docx / txt 读取与简历模式基本信息提取，`tests/fileImport.test.mjs`）、Skill 命令行（初始化、岗位搜索、档案、能力、目标、规则初筛、投递、导出清空导入、安装脚本，`tests/skillCli.test.mjs`）。
+覆盖：三档建议判定顺序与边界（12 组）、筛选/薪资折算/完整度、W1–W7 与快照校验器（含「无证据满足强制降级」）、导出包结构（剥 Key、排快照、事件截断）、导入校验与版本迁移、规则初筛不直接给「建议投」（`tests/workflows.test.mjs`，5 组）、上传建档（docx / txt 读取与简历模式基本信息提取，`tests/fileImport.test.mjs`）、Skill 命令行（初始化、岗位搜索、档案、能力、目标、规则初筛、投递、导出清空导入、安装脚本，`tests/skillCli.test.mjs`）、DeepSeek 适配（接口地址归一化与关闭思考模式，`tests/deepseek.test.mjs`）。
 
 **Agent 评测（规则基线 / 真实模型可选）**：
 

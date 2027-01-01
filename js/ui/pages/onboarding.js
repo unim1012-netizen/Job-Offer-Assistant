@@ -2,6 +2,7 @@
 import { esc, toast, setBusy } from '../dom.js';
 import { friendlyError } from '../../llm/errors.js';
 import { COPY, MODES } from '../../shared/constants.js';
+import { providerById } from '../../llm/providers.js';
 
 export async function render(_params, App) {
   const demo = App.isDemo();
@@ -15,14 +16,19 @@ export async function render(_params, App) {
     <div class="card">
       <h2>① 用我自己的 Key <span class="badge badge-satisfied">正式使用</span></h2>
       <p class="hint">填好下面三格，就能用你自己的模型来做能力推断、方向假设、岗位匹配、简历和面试准备。第一次发送前会先弹窗确认发到哪个地址；三格以后都能在「设置与数据」里改。</p>
+      <div class="row" style="margin-bottom:10px;gap:8px;align-items:center">
+        <button class="btn btn-ghost" id="ob-fill-deepseek" type="button">DeepSeek 一键填入</button>
+        <span class="small muted">自动填好接口地址和模型名，你只要贴上自己的 API Key</span>
+      </div>
       <div class="form-grid">
-        <div class="field span-2"><label>接口地址（Base URL）</label><input type="text" id="ob-base" placeholder="https://api.openai.com/v1" autocomplete="off"><div class="help">模型服务的「门牌地址」，一般以 /v1 结尾，例如 https://api.deepseek.com/v1；不用写到 /chat/completions。</div></div>
-        <div class="field"><label>模型名</label><input type="text" id="ob-model" placeholder="例如 deepseek-chat / gpt-4o-mini" autocomplete="off"></div>
+        <div class="field span-2"><label>接口地址（Base URL）</label><input type="text" id="ob-base" placeholder="https://api.deepseek.com" autocomplete="off"><div class="help">用 DeepSeek 就填 https://api.deepseek.com（平台页面只给 Key，不显示地址）；其它服务商填它文档里的 Base URL，一般以 /v1 结尾，不用写到 /chat/completions。</div></div>
+        <div class="field"><label>模型名</label><input type="text" id="ob-model" placeholder="例如 deepseek-flash / deepseek-v4-pro" autocomplete="off"></div>
         <div class="field"><label>API Key（只存在这台浏览器）</label><input type="password" id="ob-key" placeholder="sk-…" autocomplete="off"></div>
       </div>
       <details class="fold" style="margin-top:10px"><summary>这三个格子分别填什么？</summary><div class="fold-body">
-        <p>打开你用的模型服务商后台，找到「API 密钥 / API Keys」页面：在那里新建一个 Key 填到第三格；页面上通常同时写着「接口地址 / Base URL」和「模型列表」，分别复制到第一、二格。</p>
-        <p><b>接口地址是什么：</b>就是模型服务对外接收请求的地址。你点「生成」时，程序会按这个地址把内容发过去。多数服务商的格式是 <span class="mono">https://服务商域名/v1</span>，整段粘进来即可；如果拿到的地址后面已经带了 /chat/completions，也照原样粘贴。</p>
+        <p><b>以 DeepSeek 为例：</b>Key 在 <span class="mono">platform.deepseek.com</span> 的「API keys」页面创建；接口地址固定填 <span class="mono">https://api.deepseek.com</span>（开放平台页面不显示它，直接照抄即可）；模型名填 <span class="mono">deepseek-flash</span>（或 <span class="mono">deepseek-v4-pro</span>）。旧模型名 deepseek-chat / deepseek-reasoner 已停用，填了会报 404。</p>
+        <p><b>用其它服务商：</b>登录它的后台，在「API 密钥 / API Keys」页面新建 Key，再在它的接入文档里找到「接口地址 / Base URL」和「模型列表」分别填进第一、二格。</p>
+        <p><b>接口地址是什么：</b>就是模型服务对外接收请求的地址。你点「生成」时，程序会按这个地址把内容发过去。格式通常是 <span class="mono">https://服务商域名/v1</span>，整段粘进来即可；如果拿到的地址后面已经带了 /chat/completions，也照原样粘贴。</p>
         <p>填好后可以到「设置与数据」点「测试连接」验证：提示 404 多半是地址或模型名写错，401 多半是 Key 不对。</p>
       </div></details>
       <p class="small muted" style="margin-top:10px">${esc(COPY.modelCall)} 暂时没有 Key 也没关系：可以点「先不填 Key」，或者先看下面的示例。</p>
@@ -63,6 +69,13 @@ export async function render(_params, App) {
           App.nav('#/profile');
         } catch (e) { toast(friendlyError(e), 'err'); setBusy(btn, false); }
       };
+      root.querySelector('#ob-fill-deepseek')?.addEventListener('click', () => {
+        const p = providerById('deepseek');
+        root.querySelector('#ob-base').value = p.baseUrl;
+        root.querySelector('#ob-model').value = p.defaultModel;
+        root.querySelector('#ob-key').focus();
+        toast(`已填好 DeepSeek 的接口地址和模型名，贴上你的 API Key 即可`, 'ok');
+      });
       root.querySelector('#ob-save').addEventListener('click', (e) => save(e.currentTarget, false));
       root.querySelector('#ob-skip').addEventListener('click', async (e) => {
         const btn = e.currentTarget; setBusy(btn, true);

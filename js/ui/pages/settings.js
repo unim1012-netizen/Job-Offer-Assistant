@@ -6,6 +6,7 @@ import { importSummary } from '../../core/schema.js';
 import { exportJsonText, exportMarkdownName, buildExportMarkdown, EXPORT_JSON_NAME } from '../../core/exportImport.js';
 import { COPY, APP_VERSION, SNAPSHOT_LABEL } from '../../shared/constants.js';
 import { fmtDateTime, fmtDate } from '../../shared/util.js';
+import { providerById } from '../../llm/providers.js';
 
 export async function render(_params, App) {
   const repo = App.repo;
@@ -23,14 +24,19 @@ export async function render(_params, App) {
     <h2>模型 ${hasKey ? '<span class="badge badge-satisfied">已填写 Key</span>' : '<span class="badge badge-unknown">未配置</span>'}</h2>
     <p class="hint">${esc(COPY.modelCall)} Key 只保存在这台浏览器的本地数据库里，不会写进导出包，也只会发送到你填写的接口地址。填好后先点「测试连接」，通过了再使用其它功能。</p>
     ${demo ? '<div class="banner banner-demo">当前是示例模式：这里的模型设置暂不生效；切回「我的档案」后即可使用。</div>' : ''}
-    <div class="form-grid">
-      <div class="field span-2"><label>接口地址（Base URL）</label><input type="text" id="st-base" value="${esc(demo ? '' : m.baseUrl || '')}" placeholder="https://api.openai.com/v1" autocomplete="off" ${demo ? 'disabled' : ''}><div class="help">模型服务商给你的接口地址，一般以 /v1 结尾（例如 https://api.deepseek.com/v1），不用写到 /chat/completions。</div></div>
-      <div class="field"><label>模型名</label><input type="text" id="st-model" value="${esc(demo ? '' : m.model || '')}" placeholder="例如 deepseek-chat / gpt-4o-mini" autocomplete="off" ${demo ? 'disabled' : ''}></div>
-      <div class="field span-2"><label>API Key</label><input type="password" id="st-key" value="" placeholder="${hasKey ? '已保存（留空表示不修改）' : 'sk-…'}" autocomplete="off" ${demo ? 'disabled' : ''}><div class="help">Key、接口地址和模型名都可以在模型服务商后台的「API 密钥」页面找到。测试失败时先核对这三项：404 多为接口地址或模型名写错，401 多为 Key 不对；若提示连不上或 CORS，换一个支持浏览器直接调用的服务商。</div></div>
+    <div class="row" style="margin-bottom:10px;gap:8px;align-items:center">
+      <button class="btn btn-ghost" id="st-fill-deepseek" type="button" ${demo ? 'disabled' : ''}>DeepSeek 一键填入</button>
+      <span class="small muted">自动填好接口地址和模型名，你只要贴上自己的 API Key</span>
     </div>
-    <details class="fold" style="margin-top:10px"><summary>接口地址（Base URL）是什么？去哪找？</summary><div class="fold-body">
+    <div class="form-grid">
+      <div class="field span-2"><label>接口地址（Base URL）</label><input type="text" id="st-base" value="${esc(demo ? '' : m.baseUrl || '')}" placeholder="https://api.deepseek.com" autocomplete="off" ${demo ? 'disabled' : ''}><div class="help">用 DeepSeek 就填 https://api.deepseek.com（平台页面只给 Key，不显示地址）；其它服务商填它文档里的 Base URL，一般以 /v1 结尾，不用写到 /chat/completions。</div></div>
+      <div class="field"><label>模型名</label><input type="text" id="st-model" value="${esc(demo ? '' : m.model || '')}" placeholder="例如 deepseek-flash / deepseek-v4-pro" autocomplete="off" ${demo ? 'disabled' : ''}></div>
+      <div class="field span-2"><label>API Key</label><input type="password" id="st-key" value="" placeholder="${hasKey ? '已保存（留空表示不修改）' : 'sk-…'}" autocomplete="off" ${demo ? 'disabled' : ''}><div class="help">Key 在模型服务商后台的「API 密钥」页面创建。测试失败时先核对三项：404 多为接口地址或模型名写错，401 多为 Key 不对；若提示连不上或 CORS，换一个支持浏览器直接调用的服务商。</div></div>
+    </div>
+    <details class="fold" style="margin-top:10px"><summary>接口地址（Base URL）是什么？DeepSeek 怎么填？</summary><div class="fold-body">
       <p><b>接口地址</b>就是模型服务对外接收请求的地址——你点「生成 / 匹配」时，程序把内容发到这个地址。它一般长这样：<span class="mono">https://服务商域名/v1</span>，整段复制进来即可；如果服务商给的地址已经带了 /chat/completions，也照原样粘贴。</p>
-      <p>登录你用的模型服务商后台，在「API 密钥 / API Keys」页面可以同时看到：新建 Key 的按钮、接口地址（Base URL / API 地址）和可用模型名（如 deepseek-chat、qwen-plus 等）。分别填进上面三格，再点「测试连接」。</p>
+      <p><b>DeepSeek：</b>接口地址固定是 <span class="mono">https://api.deepseek.com</span>（开放平台页面只显示 API Key，不显示这个地址）；模型名填 <span class="mono">deepseek-flash</span> 或 <span class="mono">deepseek-v4-pro</span>；Key 在 <span class="mono">platform.deepseek.com</span> 的「API keys」页面创建。旧模型名 deepseek-chat / deepseek-reasoner 已停用，填了会报 404。</p>
+      <p><b>其它服务商：</b>登录后台，在「API 密钥 / API Keys」页面新建 Key，再在它的接入文档里找到「接口地址 / Base URL」和模型列表，分别填进上面三格，点「测试连接」。</p>
     </div></details>
     <div class="row" style="margin-top:12px">
       <button class="btn" id="st-save" type="button" ${demo ? 'disabled' : ''}>保存模型设置</button>
@@ -99,6 +105,15 @@ export async function render(_params, App) {
     html,
     sidebarCtx: { title: '设置与数据', data: { configured: App.llm.configured && !demo, mode: App.mode, model: demo ? null : { baseUrlHost: m.baseUrl || null, model: m.model || null, hasKey }, counts: stats } },
     mount(root) {
+      root.querySelector('#st-fill-deepseek')?.addEventListener('click', () => {
+        if (!App.requirePersonal()) return;
+        const p = providerById('deepseek');
+        root.querySelector('#st-base').value = p.baseUrl;
+        root.querySelector('#st-model').value = p.defaultModel;
+        root.querySelector('#st-key').focus();
+        toast(`已填好 DeepSeek 的接口地址和模型名，贴上你的 API Key 后点「测试连接」`, 'ok');
+      });
+
       root.querySelector('#st-save')?.addEventListener('click', async (e) => {
         if (!App.requirePersonal()) return;
         const btn = e.currentTarget; setBusy(btn, true);

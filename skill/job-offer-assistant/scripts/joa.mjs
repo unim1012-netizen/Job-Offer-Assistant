@@ -28,6 +28,8 @@ const { AppError, friendlyError } = await load('llm/errors.js');
 const { BaseRepo } = await load('store/repo.js');
 const C = await load('shared/constants.js');
 const { readTextFile } = await load('shared/fileText.js');
+let providerList = [];
+try { providerList = (await load('llm/providers.js')).PROVIDERS; } catch { providerList = []; }
 const { nid, nowIso, uniq } = await load('shared/util.js');
 
 const HOME = process.env.JOA_HOME ? path.resolve(process.env.JOA_HOME) : path.join(os.homedir(), '.job-offer-assistant');
@@ -186,7 +188,7 @@ const commands = {
       usage: 'node joa.mjs <命令> [子命令] [参数]',
       commands: {
         初始化: 'init',
-        配置: 'config set|show|test',
+        配置: 'config set [--provider deepseek --api-key <Key>] | config set --base-url <接口地址> --model <模型名> --api-key <Key> | config show | config test',
         状态: 'status',
         档案: 'profile show|set',
         上传建档: 'import-text <文件|-> [--mode experiences|resume]；draft list | draft confirm <序号> | draft confirm-profile | draft discard <序号>',
@@ -205,7 +207,7 @@ const commands = {
 
   async init(opt) {
     await openCtx();
-    if ('base-url' in opt || 'model' in opt || 'api-key' in opt) saveConfigPatch(opt);
+    if ('provider' in opt || 'base-url' in opt || 'model' in opt || 'api-key' in opt) saveConfigPatch(opt);
     const { repo } = await openCtx();
     const cfg = modelConfig();
     out({
@@ -673,6 +675,13 @@ function maskConfig(cfg) {
 }
 function saveConfigPatch(opt) {
   const cur = readConfig();
+  if ('provider' in opt && opt.provider !== true) {
+    const id = String(opt.provider).toLowerCase();
+    const found = providerList.find((p) => p.id === id);
+    if (!found) throw new AppError('E_USAGE', `不认识的模型服务商「${opt.provider}」。目前支持一键填入：${providerList.map((p) => p.id).join('、') || 'deepseek'}；其它服务商请用 --base-url 与 --model 手动指定。`);
+    cur.baseUrl = found.baseUrl;
+    cur.model = found.defaultModel;
+  }
   for (const [flag, key] of [['base-url', 'baseUrl'], ['model', 'model'], ['api-key', 'apiKey']]) {
     if (flag in opt && opt[flag] !== true) cur[key] = String(opt[flag]).trim();
   }

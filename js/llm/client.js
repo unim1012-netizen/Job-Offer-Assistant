@@ -19,6 +19,22 @@ export function hostOf(baseUrl) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * 组装请求体。
+ * DeepSeek 官方接口默认开启思考模式（会先输出思维链，且 temperature 不生效、思维链也占 max_tokens），
+ * 这里的任务是结构化抽取和短回复，所以对 DeepSeek 显式关闭思考模式，让返回更快更稳。
+ */
+export function buildChatBody(cfg, messages, { temperature = 0.2, maxTokens = 1600 } = {}) {
+  const endpoint = normalizeEndpoint(cfg.baseUrl);
+  const body = { model: cfg.model, messages, temperature, max_tokens: maxTokens, stream: false };
+  let host = '';
+  try { host = new URL(endpoint).hostname.toLowerCase(); } catch { /* 地址不合法时交给 fetch 报错 */ }
+  if (host === 'api.deepseek.com' || host.endsWith('.deepseek.com')) {
+    body.thinking = { type: 'disabled' };
+  }
+  return { endpoint, body };
+}
+
 export class LlmClient {
   constructor() { this.cfg = null; }
 
@@ -33,9 +49,7 @@ export class LlmClient {
 
   async chat(messages, { temperature = 0.2, maxTokens = 1600, timeoutMs = DEFAULT_TIMEOUT, allowRetry = true } = {}) {
     if (!this.cfg) throw new AppError('E_NO_KEY');
-    const endpoint = normalizeEndpoint(this.cfg.baseUrl);
-    const body = { model: this.cfg.model, messages, temperature, max_tokens: maxTokens, stream: false };
-    // 推理型模型不接受 max_tokens 之外的参数，若服务商不认 temperature 会在响应里报 400；这里不主动加其他参数
+    const { endpoint, body } = buildChatBody(this.cfg, messages, { temperature, maxTokens });
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     let res;

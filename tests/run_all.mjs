@@ -5,4 +5,5 @@ import './exportImport.test.mjs';
 import './workflows.test.mjs';
 import './fileImport.test.mjs';
 import './skillCli.test.mjs';
+import './deepseek.test.mjs';
 console.log('\n全部单测通过 ✅');

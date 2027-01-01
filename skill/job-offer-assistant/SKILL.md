@@ -13,8 +13,9 @@ description: 求职工作台（Job Offer Assistant）的 Skill 版：在对话�
 
 1. 看当前状态：`joa status`（会告诉你下一步该做什么）。
 2. 配置模型（可选，但不配就不能做抽取/推断/匹配/写简历/复盘）：
-   `joa config set --base-url <接口地址> --model <模型名> --api-key <你的 Key>`
-   - 接口地址一般以 `/v1` 结尾，不用写到 `/chat/completions`；模型名按服务商文档填；Key 只存在本机 `config.json`（权限 600），不会写进导出包。
+   - DeepSeek（推荐一键）：`joa config set --provider deepseek --api-key <你的 Key>`，会自动填好接口地址 `https://api.deepseek.com` 与模型名 `deepseek-flash`；想换更强的模型加 `--model deepseek-v4-pro`。DeepSeek 开放平台页面只显示 API Key，接口地址是固定值，不用去找。
+   - 其它服务商：`joa config set --base-url <接口地址> --model <模型名> --api-key <你的 Key>`（接口地址一般以 `/v1` 结尾，不用写到 `/chat/completions`）。
+   - 旧的 DeepSeek 模型名 `deepseek-chat` / `deepseek-reasoner` 已停用，填了会返回 404；Key 只存在本机 `config.json`（权限 600），不会写进导出包。
    - 也可以用环境变量 `JOA_BASE_URL`、`JOA_MODEL`、`JOA_API_KEY`（优先级高于配置文件）。
    - 测连通：`joa config test`。
 3. 数据默认放在 `~/.job-offer-assistant/`：`data.json` 是档案，`config.json` 是模型配置，`drafts.json` 是待确认草稿，`exports/` 是导出目录。可用 `JOA_HOME` 改位置。
@@ -51,7 +52,7 @@ description: 求职工作台（Job Offer Assistant）的 Skill 版：在对话�
 | 场景 | 命令 |
 |---|---|
 | 状态 / 自检 | `joa status`、`joa help` |
-| 模型配置 | `joa config set --base-url <地址> --model <名称> --api-key <Key>`、`joa config test` |
+| 模型配置 | `joa config set --provider deepseek --api-key <Key>`（或 `--base-url <地址> --model <名称> --api-key <Key>`）、`joa config test` |
 | 基本信息和偏好 | `joa profile show`、`joa profile set --name ... --city 上海 --daily-min 250 --role-keywords ...` |
 | 上传建档 | `joa import-text <文件> --mode experiences`、`joa draft list / confirm <n> / discard <n> / confirm-profile / add-skill-keywords` |
 | 能力 | `joa capabilities infer / list / confirm <id> / reject <id> / add --name ... / level <id> <级别>` |
@@ -66,6 +67,6 @@ description: 求职工作台（Job Offer Assistant）的 Skill 版：在对话�
 ## 故障排查
 
 - `E_NO_KEY`：还没配置模型，跑 `joa config set ...` 或设置环境变量。
-- `E_AUTH` / `E_NOT_FOUND`：Key 不对、模型名或接口地址写错（返回 401/403/404），请按服务商文档核对后 `joa config test`。
+- `E_AUTH` / `E_NOT_FOUND`：Key 不对、模型名或接口地址写错（返回 401/403/404）。DeepSeek 用 `--provider deepseek` 重填一次，再 `joa config test`；旧模型名 `deepseek-chat` 已停用。
 - 找不到 `js/` 目录：说明 Skill 被单独拷走了。用仓库里的 `node skill/install.mjs --target <技能目录>` 重新安装（会把核心代码与快照一起装进 Skill）。
 - 上传 PDF 或旧版 `.doc` 报错：先在 Word/预览里另存为 `.docx` 或 `.txt` 再上传。
